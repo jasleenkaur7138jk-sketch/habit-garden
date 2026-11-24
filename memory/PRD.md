@@ -40,6 +40,7 @@ An Android-first, offline-first gamified habit tracker (originally briefed for F
 - User name: an optional "What should we call you?" field on the onboarding picker and an editable "About you" field in Settings (settings.userName, trimmed, 40 characters max, included in backups). Today greets "Good afternoon, Name!"
 - Tick from widget: each widget row has a 36dp circle with clickAction TOGGLE_HABIT. The headless handler (src/widget/data.ts toggleFromWidget) uses the shared toggleInDb (src/data/sync.ts), writes storage, re-syncs notifications (so the nudge is cancelled) and re-renders. When it returns to the foreground, the app reloads db from storage
 - Personal touch: settings.userName is used in reminder bodies ("Hi Maya, time to tend…"), nudge titles and bodies ("Maya, your lavender needs your help… Keep going, Maya, you can do this!") and badge toasts ("Lovely work, Maya! New badge earned: …")
+- Bigger widget ticks: 48dp tick circles with a 12dp gap from the open-habit area. The number of rows adapts to the widget height (widgetInfo.height, up to 4), and "+N more · tap to open" covers the rest. The widget defaults to 4x3 (minHeight 180dp)
 - Settings: theme, global reminders, permission status, reset progress versus delete all (typed confirmation), version
 
 ## Backlog

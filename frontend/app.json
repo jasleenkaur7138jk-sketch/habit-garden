@@ -66,9 +66,9 @@
               "label": "HabitBloom Today",
               "description": "Today's habits and your featured plant",
               "minWidth": "250dp",
-              "minHeight": "110dp",
+              "minHeight": "180dp",
               "targetCellWidth": 4,
-              "targetCellHeight": 2,
+              "targetCellHeight": 3,
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000
             }

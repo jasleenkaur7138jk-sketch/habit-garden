@@ -7,7 +7,7 @@ import { plantSvg } from "./plant-svg";
 
 type Hex = `#${string}`;
 
-function Body({ data, c }: { data: WidgetData | null; c: ThemeColors }) {
+function Body({ data, c, rows }: { data: WidgetData | null; c: ThemeColors; rows: number }) {
   const h = (v: string) => v as Hex;
   const heading = { fontSize: 15, fontFamily: "Fraunces", color: h(c.onSurface) };
   const small = { fontSize: 12, fontFamily: "DMSans", color: h(c.muted) };
@@ -34,11 +34,11 @@ function Body({ data, c }: { data: WidgetData | null; c: ThemeColors }) {
       <FlexWidget style={{ flex: 1, flexGap: 4 }}>
         <TextWidget text={data.scheduled ? `${data.completed} of ${data.scheduled} tended today` : "A rest day for your garden"} style={heading} />
         {data.scheduled > 0 && data.completed === data.scheduled && <TextWidget text="All tended for today." style={{ ...small, color: h(c.success) }} />}
-        {data.habits.slice(0, 3).map((x) => (
-          <FlexWidget key={x.id} style={{ flexDirection: "row", alignItems: "center", flexGap: 6, width: "match_parent" }}>
+        {data.habits.slice(0, rows).map((x) => (
+          <FlexWidget key={x.id} style={{ flexDirection: "row", alignItems: "center", flexGap: 12, width: "match_parent" }}>
             <FlexWidget clickAction="TOGGLE_HABIT" clickActionData={{ habitId: x.id }}
-              style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: h(x.done ? c.success : c.surfaceTertiary) }}>
-              <TextWidget text={x.done ? "✓" : ""} style={{ fontSize: 14, color: h(c.onSuccess) }} />
+              style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: h(x.done ? c.success : c.surfaceTertiary) }}>
+              <TextWidget text={x.done ? "✓" : ""} style={{ fontSize: 20, color: h(c.onSuccess) }} />
             </FlexWidget>
             <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: `habitbloom://habit/${x.id}` }} style={{ flex: 1, flexDirection: "row", alignItems: "center", flexGap: 6 }}>
               <TextWidget text={`${x.name}`} maxLines={1} truncate="END" style={{ fontSize: 13, fontFamily: "DMSans", color: h(x.done ? c.muted : c.onSurface) }} />
@@ -46,13 +46,15 @@ function Body({ data, c }: { data: WidgetData | null; c: ThemeColors }) {
             </FlexWidget>
           </FlexWidget>
         ))}
-        {data.habits.length > 3 && <TextWidget text={`+${data.habits.length - 3} more`} style={small} />}
+        {data.habits.length > rows && <TextWidget text={`+${data.habits.length - rows} more · tap to open`} style={small} />}
       </FlexWidget>
     </FlexWidget>
   );
 }
 
 // The widget follows the phone's light/dark mode.
-export function TodayWidget({ data }: { data: WidgetData | null }) {
-  return { light: <Body data={data} c={themes.light} />, dark: <Body data={data} c={themes.dark!} /> };
+// Rows are 48dp tall (Android's minimum touch size), so show as many as fit the widget's height.
+export function TodayWidget({ data, height = 180 }: { data: WidgetData | null; height?: number }) {
+  const rows = Math.max(1, Math.min(4, Math.floor((height - 24 - 26 - 16) / 52)));
+  return { light: <Body data={data} c={themes.light} rows={rows} />, dark: <Body data={data} c={themes.dark!} rows={rows} /> };
 }
