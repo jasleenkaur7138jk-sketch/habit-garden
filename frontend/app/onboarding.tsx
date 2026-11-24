@@ -5,7 +5,8 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Plant } from "@/src/components/plant";
-import { Button, Chip } from "@/src/components/ui";
+import { Button, Chip, ConfirmSheet } from "@/src/components/ui";
+import { BackupFile, pickBackup } from "@/src/data/backup";
 import { Category, Frequency, Species, SPECIES } from "@/src/data/model";
 import { useApp } from "@/src/data/store";
 import { fonts, makeStyles, radius, spacing } from "@/src/theme";
@@ -31,12 +32,32 @@ export default function Onboarding() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { updateSettings, addHabit } = useApp();
+  const { updateSettings, addHabit, restoreBackup } = useApp();
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [species, setSpecies] = useState<Species>("succulent");
+  const [pending, setPending] = useState<BackupFile | null>(null);
+  const [pickError, setPickError] = useState(false);
   const onPicker = step >= SLIDES.length;
+
+  const doPick = async () => {
+    setPickError(false);
+    try {
+      const b = await pickBackup();
+      if (b) setPending(b);
+    } catch {
+      setPickError(true);
+    }
+  };
+  const doRestore = async () => {
+    const b = pending!;
+    setBusy(true);
+    const ok = await restoreBackup(b.db, b.settings);
+    setBusy(false);
+    setPending(null);
+    if (ok) router.replace("/");
+  };
 
   const finish = async (create: boolean) => {
     if (busy) return;
@@ -100,9 +121,16 @@ export default function Onboarding() {
           <>
             {picked.length > 0 && <Button testID="onboarding-add-selected" label={`Add ${picked.length} selected`} loading={busy} onPress={() => finish(false)} />}
             <Button testID="onboarding-create-own" label="Create my own habit" variant={picked.length ? "ghost" : "primary"} disabled={busy} onPress={() => finish(true)} />
+            <Pressable testID="onboarding-restore" accessibilityRole="button" onPress={doPick} style={styles.skip}>
+              <Text style={styles.skipText}>Moving from another phone? Restore a backup</Text>
+            </Pressable>
           </>
         )}
       </View>
+      {pickError && <Text testID="onboarding-restore-error" style={[styles.body, { marginTop: spacing.sm }]}>That file isn&apos;t a HabitBloom backup, or it couldn&apos;t be read.</Text>}
+      <ConfirmSheet testID="onboarding-restore-sheet" visible={!!pending} title="Restore this backup?" loading={busy}
+        message={pending ? `${pending.db.habits.length} habit${pending.db.habits.length === 1 ? "" : "s"} and ${pending.db.completions.length} completion${pending.db.completions.length === 1 ? "" : "s"} will be restored to this phone. Reminders stay off until you turn them on in Settings.` : ""}
+        confirmLabel="Restore" onCancel={() => setPending(null)} onConfirm={doRestore} />
     </View>
   );
 }

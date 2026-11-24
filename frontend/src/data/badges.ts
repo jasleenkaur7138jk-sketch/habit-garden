@@ -1,4 +1,4 @@
-import { Db, dayStatus, HabitIdx, habitStats } from "./model";
+import { buildIndex, Db, dayStatus, HabitIdx, habitStats } from "./model";
 
 export interface Badge {
   id: string;
@@ -33,4 +33,22 @@ export function computeBadges(db: Db, idx: HabitIdx[], today: string): Badge[] {
     ["green-thumb", "Green thumb", "Record 100 completions", "heart", total, 100],
   ];
   return list.map(([id, title, desc, icon, value, target]) => ({ id, title, desc, icon, earned: value >= target, value: Math.min(value, target), target }));
+}
+
+// The local date a badge was first earned, replayed from completion records (badges only grow as records accumulate).
+export function badgeEarnedDate(db: Db, today: string, id: string): string | null {
+  const dates = [...new Set(db.completions.map((c) => c.localDate))].sort();
+  const earnedBy = (d: string) => {
+    const sub = { ...db, completions: db.completions.filter((c) => c.localDate <= d) };
+    return !!computeBadges(sub, buildIndex(sub), today).find((b) => b.id === id)?.earned;
+  };
+  if (!dates.length || !earnedBy(dates[dates.length - 1])) return null;
+  let lo = 0;
+  let hi = dates.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (earnedBy(dates[mid])) hi = mid;
+    else lo = mid + 1;
+  }
+  return dates[lo];
 }

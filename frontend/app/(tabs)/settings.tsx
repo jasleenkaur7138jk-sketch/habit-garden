@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReminderPermission } from "@/src/components/reminder-permission";
 import { useToast } from "@/src/components/toast";
 import { Chip, ConfirmSheet, Toggle } from "@/src/components/ui";
+import { BackupFile, buildBackup, exportBackup, pickBackup } from "@/src/data/backup";
+import { formatLong, toKey } from "@/src/data/dates";
 import { getPermission, PermState } from "@/src/data/reminders";
 import { useApp } from "@/src/data/store";
 import { usesNativeTabs } from "@/src/navigation";
@@ -18,12 +20,30 @@ export default function SettingsScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const { settings, updateSettings, resetProgress, deleteAll, db } = useApp();
+  const { settings, updateSettings, resetProgress, deleteAll, restoreBackup, db } = useApp();
   const { ensure } = useReminderPermission();
   const [perm, setPerm] = useState<PermState | null>(null);
   const [sheet, setSheet] = useState<"reset" | "delete" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<BackupFile | null>(null);
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
+
+  const doExport = async () => {
+    try {
+      await exportBackup(buildBackup(db, settings));
+      toast.show("Backup file ready. Keep it somewhere safe, like your Drive or email.");
+    } catch {
+      toast.show("Couldn't create the backup file. Please try again.", "error");
+    }
+  };
+  const doPick = async () => {
+    try {
+      const b = await pickBackup();
+      if (b) setPending(b);
+    } catch {
+      toast.show("That file isn't a HabitBloom backup, or it couldn't be read.", "error");
+    }
+  };
 
   useFocusEffect(useCallback(() => { getPermission().then(setPerm); }, []));
 
@@ -88,6 +108,8 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <Row testID="settings-storage-info" icon="smartphone" title="Saved only on this device"
             sub="HabitBloom has no account and no cloud sync. Clearing app storage or uninstalling the app may permanently remove your habits and history." />
+          <Row testID="settings-backup-export" icon="download" title="Back up garden" sub="Save a file with all your habits, plants and history" onPress={doExport} />
+          <Row testID="settings-backup-import" icon="upload" title="Restore from backup" sub="Bring your garden back from a backup file, e.g. on a new phone" onPress={doPick} />
           <Row testID="settings-reset-progress" icon="rotate-ccw" title="Reset progress" sub="Keep your habits, remove all completion records" onPress={() => setSheet("reset")} />
           <Row testID="settings-delete-all" icon="trash-2" title="Delete all local data" sub="Remove habits, history, settings and reminders" danger onPress={() => setSheet("delete")} />
         </View>
@@ -98,6 +120,10 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
 
+      <ConfirmSheet testID="restore-backup-sheet" visible={!!pending} title="Restore this backup?" loading={busy}
+        message={pending ? `Backup from ${formatLong(toKey(new Date(pending.exportedAt)))} with ${pending.db.habits.length} habit${pending.db.habits.length === 1 ? "" : "s"} and ${pending.db.completions.length} completion${pending.db.completions.length === 1 ? "" : "s"}. This replaces everything currently on this device. Reminders will be off until you turn them on again.` : ""}
+        confirmLabel="Restore" onCancel={() => setPending(null)}
+        onConfirm={async () => { const b = pending!; setBusy(true); const ok = await restoreBackup(b.db, b.settings); setBusy(false); setPending(null); if (ok) toast.show("Garden restored. Welcome back!"); }} />
       <ConfirmSheet testID="reset-progress-sheet" visible={sheet === "reset"} title="Reset progress?" loading={busy}
         message="Your habits stay, but every completion record is removed. XP, streaks and plant growth will start again from a seed. This can't be undone."
         confirmLabel="Reset progress" onCancel={() => setSheet(null)}

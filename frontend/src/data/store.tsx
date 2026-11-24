@@ -41,6 +41,7 @@ interface AppCtx {
   toggleCompletion: (habitId: string, date: string) => Promise<boolean>;
   resetProgress: () => Promise<boolean>;
   deleteAll: () => Promise<boolean>;
+  restoreBackup: (db: Db, patch: Partial<Settings>) => Promise<boolean>;
   updateSettings: (patch: Partial<Settings>) => Promise<boolean>;
 }
 
@@ -270,11 +271,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return run;
   }, [toast]);
 
+  const restoreBackup = useCallback((next: Db, patch: Partial<Settings>) => {
+    // Replaces everything on this device. Reminders start off (permission is per phone); badges are re-seeded quietly.
+    const run = queue.current.then(async () => {
+      const s: Settings = { ...defaultSettings, ...patch, onboardingCompleted: true, remindersEnabled: false, badgesSeen: [], badgesInitialized: false, permissionAsked: settingsRef.current.permissionAsked };
+      const ok = (await storage.setItem(DB_KEY, JSON.stringify(next))) && (await storage.setItem(SETTINGS_KEY, JSON.stringify(s)));
+      if (!ok) {
+        toast.show("Couldn't restore the backup on this device. Please try again.", "error");
+        return false;
+      }
+      dbRef.current = next;
+      settingsRef.current = s;
+      setDb(next);
+      setSettings(s);
+      applyTheme(s);
+      await syncReminders([], false);
+      return true;
+    });
+    queue.current = run.catch(() => false);
+    return run;
+  }, [toast]);
+
   const idx = useMemo(() => buildIndex(db), [db]);
 
   const value = useMemo(
-    () => ({ status, db, idx, settings, today, retryLoad: load, addHabit, updateHabit, setStatus, deleteHabit, toggleCompletion, resetProgress, deleteAll, updateSettings }),
-    [status, db, idx, settings, today, load, addHabit, updateHabit, setStatus, deleteHabit, toggleCompletion, resetProgress, deleteAll, updateSettings],
+    () => ({ status, db, idx, settings, today, retryLoad: load, addHabit, updateHabit, setStatus, deleteHabit, toggleCompletion, resetProgress, deleteAll, restoreBackup, updateSettings }),
+    [status, db, idx, settings, today, load, addHabit, updateHabit, setStatus, deleteHabit, toggleCompletion, resetProgress, deleteAll, restoreBackup, updateSettings],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

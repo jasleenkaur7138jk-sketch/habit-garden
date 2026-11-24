@@ -32,6 +32,9 @@ An Android-first, offline-first gamified habit tracker (originally briefed for F
 - Seasonal Garden: a drifting SVG backdrop for each season (blossoms, sun, leaves, snow) and a season pill on Garden; hemisphere setting in Settings
 - Milestone badges: 8 badges derived from records (First sprout, Perfect day, 7 days tended, Steady roots, First full bloom, 30 days tended, Botanist, Green thumb), a Milestones grid in Insights showing progress, and a gentle badge toast once per newly earned badge (settings.badgesSeen, pruned on undo/reset)
 - Plant choice in onboarding: pick a favourite species, applied to the chosen suggestions and used as the default for new habits (settings.favoriteSpecies)
+- Quiet badge upgrade: settings.badgesInitialized; on the first run (new install, update or restore) existing badges are marked seen without any toast
+- Badge showcase: tapping a badge opens a modal with the earned date, replayed from records with a binary search (badgeEarnedDate), plus share as an image (native) or progress shown for locked badges
+- Garden backup: Settings > Back up garden (JSON file through the share sheet on native, a download on web) and Restore from backup (document picker, validation through migrate, a confirm sheet, replaces all data, reminders off). Restore is also offered on the onboarding picker
 - Settings: theme, global reminders, permission status, reset progress versus delete all (typed confirmation), version
 
 ## Backlog

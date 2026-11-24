@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend-only test at 390x844 (Playwright on the public preview, system date Tue Nov 24 2026). All 6 requested areas pass: quiet badge upgrade, badge showcase dates, backup export, backup restore (Settings and onboarding), invalid-file handling, and regressions. Two minor robustness issues were found in backup validation (see minor issues).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "restore-backup-sheet message", "issue": "If a backup has app 'HabitBloom' but no valid exportedAt, the sheet shows 'Backup from Invalid Date with 0 habits...'. pickBackup does not check exportedAt. Reference: /app/frontend/app/(tabs)/settings.tsx:124, /app/frontend/src/data/backup.ts:59", "testID": "restore-backup-sheet", "priority": "LOW"},
+      {"component": "pickBackup validation", "issue": "The only checks are app==='HabitBloom' and Array.isArray(db.habits). A malformed file, e.g. {app:'HabitBloom', db:{habits:[{id:'z',name:'x'}], completions:[{habitId:'z'}]}} with no schedules, statusPeriods, category or species, is accepted. Confirming it replaces all real data: Today then shows 'Nothing scheduled' and 10 XP, and the restored habit is invisible. There was no crash, but the user's existing garden is lost. Reference: /app/frontend/src/data/backup.ts:58-60, /app/frontend/src/data/model.ts:51-57", "testID": "settings-backup-import", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Settings restore", "issues": ["The error toast from the previous invalid-file attempt stays on screen over the restore sheet when a valid file is picked right after (cosmetic)."]},
+      {"screen": "Onboarding picker", "issues": ["The onboarding-restore-error text uses the body text color, not an error/danger color, so it reads like normal copy. It also sits at the very bottom of the screen (y≈780-830 at 390x844)."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/tests/habitbloom_seed.js", "Playwright scripts run inline via browser_automation (see context_for_next_testing_agent)"],
+  "action_items": [
+    "Make pickBackup validation stricter: require arrays for habits/schedules/statusPeriods/completions, require each habit to have id/name/category/plantSpecies/createdDate, require each completion to have habitId/localDate that match a habit, require each habit to have at least one schedule, and require a parseable exportedAt (or fall back to 'unknown date'). Otherwise throw so the existing error toast or onboarding-restore-error appears.",
+    "Optional: dismiss any open toast when the restore sheet opens; style onboarding-restore-error with an error color."
+  ],
+  "critical_code_review_comments": [
+    "BadgeWatcher is mounted only after status==='ready' (_layout.tsx:58), so the quiet seeding uses real loaded data. Restore sets badgesInitialized=false so restored badges are seeded quietly. Correct.",
+    "badgeEarnedDate uses binary search over distinct dates and assumes badges only grow as completions are added in date order. This holds for all 8 badges, because completions are filtered by date <= d and each day's set is complete.",
+    "exportBackup on web calls URL.revokeObjectURL right after a.click(). This works in Chromium, but Safari/iOS web can cancel the download. A setTimeout before revoke is safer (low).",
+    "The backup includes db.notificationRefs from the source phone. Restore calls syncReminders([], false), so any IDs from the old phone are harmless but stale (low).",
+    "No deprecated Expo packages (expo-av / expo-barcode-scanner / expo-background-fetch) found. expo.err.log shows an expo-sqlite PluginError dated 19:39 that is unrelated to the current bundle (the web bundle builds and runs fine)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only app)", "frontend": "100% of requested flows pass (2 minor validation robustness issues)"},
+  "seed_data_creation": "Only localStorage seeds in the test browser context (TEST_ habits). No real user data touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Verified results: (1) Old-version seed (no badgesInitialized/badgesSeen): no toast on load or reload; settings become badgesInitialized=true, badgesSeen=[first-sprout,seven-days,steady-roots,first-bloom]. With 99 completions on hA (ago 1..99) plus a fresh hZ, the load is silent (6 badges seeded), and toggling hZ gives exactly 'New badge earned: Green thumb' (dated today). thirty-days is dated ago(70). (2) Default seed showcase dates: first-sprout=ago(15) Mon Nov 9; seven-days=steady-roots=ago(9) Sun Nov 15; first-bloom=ago(1). Locked: '0 of 1 so far · 1 to go', with no share button and no note. On web, earned badges show the note 'Image sharing works in the HabitBloom app on your phone.' and no share button. Un-toggling the earliest date via date-YYYY-MM-DD moves first-sprout forward one day. (3) Export: download habitbloom-backup-2026-11-24.json with app/format/exportedAt/db (5/5/5/27 + notificationRefs)/settings (theme, hemisphere, favoriteSpecies, reflectionDismissed) and the toast 'Backup file ready...'. (4) Settings import via page.expect_file_chooser: invalid JSON and app!='HabitBloom' both show the error toast with no sheet and data unchanged. With a valid file the sheet reads 'Backup from Tuesday, November 24 with 5 habits and 27 completions...'. Confirm sets remindersEnabled=false and restores theme dark/hemisphere south/species bonsai, shows only 'Garden restored. Welcome back!' (no badge toasts), Today has 4 rows, Garden 4 active, Milestones 4 of 8. (5) Onboarding: onboarding-restore appears only on the picker step. An invalid file shows onboarding-restore-error, which clears on the next pick. The onboarding-restore-sheet confirm goes to '/' with 4 rows and no toasts, and survives reload. (6) Regressions: species picker selection gives borderTopColor rgb(181,102,79) and the habit is stored as sunflower. Fresh install first toggle gives 'First sprout, Perfect day'. The 14-completion seed toggle opens bloom-celebration with no toast while open; closing gives 'First full bloom'. theme-dark persists across reload.",
+  "rca_of_issue": "Malformed backup acceptance: migrate() only checks Array.isArray(raw.habits) and spreads emptyDb defaults. pickBackup therefore accepts any object with app 'HabitBloom', and restoreBackup overwrites storage without checking the data. Fix: validate the shape in pickBackup before returning."
+}
