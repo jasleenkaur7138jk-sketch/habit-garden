@@ -4,7 +4,8 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Plant } from "@/src/components/plant";
 import { addDays, formatShort } from "@/src/data/dates";
-import { HabitIdx, rangeStats, stageFor, stageName } from "@/src/data/model";
+import { HabitIdx, isScheduled, stageFor, stageName } from "@/src/data/model";
+import { useApp } from "@/src/data/store";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
 // Calm summary of the 7 days ending on `end`, built only from real completion records.
@@ -23,7 +24,20 @@ export function WeeklyReflection({ idx, end, onDismiss }: { idx: HabitIdx[]; end
     .filter((r) => r.week > 0)
     .sort((a, b) => b.week - a.week || b.after - a.after)
     .slice(0, 3);
-  const stats = rangeStats(idx, start, end);
+  const today = useApp().today;
+  // Today's not-yet-tended habits aren't counted as untended; the day isn't over.
+  let scheduled = 0;
+  let completed = 0;
+  for (let d = start; d <= end && d <= today; d = addDays(d, 1)) {
+    for (const ix of idx) {
+      if (!isScheduled(ix, d)) continue;
+      const done = ix.done.has(d);
+      if (d === today && !done) continue;
+      scheduled += 1;
+      if (done) completed += 1;
+    }
+  }
+  const stats = { scheduled, completed };
   const grewStage = rows.filter((r) => r.after > r.before).length;
   const message = !stats.completed
     ? "A quiet week. Your garden is still here, ready whenever you are."

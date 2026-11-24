@@ -1,0 +1,34 @@
+{
+  "summary": "Tested the frontend only with Playwright at 390x844, using localStorage seeded from /app/tests/habitbloom_seed.js and a fake clock. All requested flows passed and no page errors appeared. (1) Weekly reflection, on a simulated Sunday Nov 22 2026: today's unfinished habits are left out. The card shows '15 of 23 scheduled habits tended'. Ticking hA today gives '16 of 24', unticking goes back to '15 of 23', and ticking hC gives '16 of 24'. The Insights card shows the same numbers. Dismissing the card on Sunday works and stays dismissed after reload. (2) In dark theme all 3 reminder switches have an off track of rgb(84,99,84) (borderStrong) and a light thumb rgb(232,234,230). Turning on the settings, detail and form switches opens the 'Not available in the preview' sheet, and 'Not now' closes it with the switch still off. The detail switch on the paused habit is disabled. (3) The Share bloom card button appears only on hA (15 completions), not on hB (8), hC (4) or hE (0), and it appears once hA goes from 14 to 15. The modal card shows 'SUNFLOWER · IN BLOOM | TEST_Bloom | 15 days tended · <date> | grown with HabitBloom' plus the plant drawing. On web, share-bloom-confirm is disabled (aria-disabled=true) and shows the honest note. share-bloom-close and a tap on the backdrop both close it. (4) The bloom celebration appears at 14→15 and survives a quick second tap (the iteration-2 double-tap bug is fixed). bloom-celebration-share is hidden on web and 'Wonderful' closes the celebration. (5) Garden season pill and backdrop: northern Nov is Autumn, Jan is Winter, Jul is Summer. Southern Nov is Spring and southern Jul is Winter. The hemisphere setting persists after reload. The backdrop has pointer-events none: filters and a normal (non-forced) tap on a card both work. (6) Regression: Today toggle, Garden filters (Active 4, Paused 1, Archived empty state), Insights, and dark theme persistence after reload all pass. Only minor design notes were found.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Share bloom modal (habit detail)", "issues": ["The disabled Share button is semi-transparent and sits on a 55% scrim, so the detail screen's 'Pause' button shows through behind and between the Close and Share buttons. It looks cluttered. Give the action row (or the whole card and buttons) a solid surface, or use a solid disabled colour instead of opacity. Reference: src/components/share-bloom.tsx:71-74"]},
+      {"screen": "Settings / Habit form / Detail (dark)", "issues": ["(Low) The off track #546354 on the card #273227 is about 2.1:1, below WCAG's 3:1 for non-text UI. The light thumb #E8EAE6 makes the state easy to read, so this is optional. A slightly lighter track would help. Reference: src/components/ui.tsx:53"]},
+      {"screen": "Garden", "issues": ["(Low) Backdrop shapes drift across the header title and subtitle (for example, a leaf over 'Your garden'). At 0.35 opacity the text stays readable. Optionally keep the top roughly 60px free of shapes. Reference: src/components/season-backdrop.tsx:23"]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/tests/habitbloom_iter2_flows.md", "/app/tests/habitbloom_seed.js"],
+  "action_items": [
+    "(Low) In the share-bloom modal, stop the screen behind from showing through the disabled Share button: give the button row a solid backing or use a solid disabled style (src/components/share-bloom.tsx:71-74).",
+    "(Optional) Lighten the dark-theme off-switch track a little to reach 3:1 contrast against surfaceSecondary.",
+    "(Optional) Chip passes accessibilityState.selected, but with role=button it doesn't show up as aria-selected on web. Consider accessibilityRole='radio' or a checked state for the theme and hemisphere chips (src/components/ui.tsx:38)."
+  ],
+  "critical_code_review_comments": [
+    "weekly-reflection.tsx:31-39: the loop is correct. It skips days after today and skips today's unfinished habits, but counts today's finished ones.",
+    "seasonFor (season-backdrop.tsx:10-13) maps months correctly for both hemispheres, and garden.tsx uses settings.hemisphere ?? 'north', so older settings without the key still work.",
+    "share-bloom.tsx: the card meta uses formatLong(todayKey()) (the share date) and labels the total as 'days tended'. That is accurate because there is at most one completion per day.",
+    "No deprecated Expo packages (expo-av, expo-barcode-scanner, expo-background-fetch) were found. react-native-view-shot and expo-sharing are used only when Platform.OS !== 'web'.",
+    "expo.err.log has an old expo-sqlite PluginError from 19:39. It is no longer in app.json, so it can be ignored."
+  ],
+  "updated_files": ["/app/test_reports/iteration_3.json"],
+  "success_rate": {"backend": "N/A (frontend-only app)", "frontend": "100% of requested flows (minor design notes only)"},
+  "seed_data_creation": "Only browser localStorage in the Playwright context, from /app/tests/habitbloom_seed.js. No server data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Seed as described in /app/tests/habitbloom_iter2_flows.md. With the clock fixed at Sun Nov 22 2026 10:00 UTC before the first goto, the Today and Insights reflections read '15 of 23 scheduled habits tended'. After tapping habit-toggle-hA it reads '16 of 24'. Seasons: the system date is about Nov 24 2026, so Garden shows Autumn (north) and Spring (south). page.clock.set_fixed_time can be called again mid-test to check other months (Jan gives winter, Jul gives summer). The hemisphere setting is stored in habitbloom_settings.hemisphere.",
+  "rca_of_issue": ""
+}

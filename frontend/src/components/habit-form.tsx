@@ -2,13 +2,13 @@ import Feather from "@react-native-vector-icons/feather";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useNavigation, usePreventRemove, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { Platform, Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Plant } from "@/src/components/plant";
 import { useReminderPermission } from "@/src/components/reminder-permission";
-import { Button, Chip, ConfirmSheet, ScreenHeader } from "@/src/components/ui";
+import { Button, Chip, ConfirmSheet, ScreenHeader, Toggle } from "@/src/components/ui";
 import { dateFromTime, formatTime, isValidTime, timeFromDate } from "@/src/data/dates";
 import { CATEGORIES, SPECIES } from "@/src/data/model";
 import { HabitInput, useApp } from "@/src/data/store";
@@ -150,8 +150,7 @@ export function HabitForm({ initial, habitId }: { initial: HabitInput; habitId?:
               <Text style={styles.label}>Reminder</Text>
               <Text style={styles.hint}>A local notification on scheduled days.</Text>
             </View>
-            <Switch testID="habit-reminder-switch" accessibilityLabel="Remind me" value={v.reminderEnabled} onValueChange={toggleReminder}
-              trackColor={{ true: colors.leaf, false: colors.surfaceTertiary }} thumbColor={colors.surface} />
+            <Toggle testID="habit-reminder-switch" accessibilityLabel="Remind me" value={v.reminderEnabled} onValueChange={toggleReminder} />
           </View>
           {v.reminderEnabled && <TimeField testID="reminder-time-field" label="Reminder time" value={v.reminderTime} onChange={(t) => set("reminderTime", t)} />}
         </View>

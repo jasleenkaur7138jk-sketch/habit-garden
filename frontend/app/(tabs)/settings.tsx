@@ -2,12 +2,12 @@ import Feather from "@react-native-vector-icons/feather";
 import Constants from "expo-constants";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useReminderPermission } from "@/src/components/reminder-permission";
 import { useToast } from "@/src/components/toast";
-import { Chip, ConfirmSheet } from "@/src/components/ui";
+import { Chip, ConfirmSheet, Toggle } from "@/src/components/ui";
 import { getPermission, PermState } from "@/src/data/reminders";
 import { useApp } from "@/src/data/store";
 import { usesNativeTabs } from "@/src/navigation";
@@ -66,11 +66,19 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        <Text style={styles.section}>Seasons</Text>
+        <View style={styles.card}>
+          <Text style={[styles.rowSub, { paddingHorizontal: spacing.sm, paddingTop: spacing.sm }]}>Your garden&apos;s backdrop follows the seasons where you live.</Text>
+          <View style={styles.chips}>
+            <Chip testID="hemisphere-north" label="Northern hemisphere" selected={settings.hemisphere !== "south"} onPress={() => updateSettings({ hemisphere: "north" })} />
+            <Chip testID="hemisphere-south" label="Southern" selected={settings.hemisphere === "south"} onPress={() => updateSettings({ hemisphere: "south" })} />
+          </View>
+        </View>
+
         <Text style={styles.section}>Reminders</Text>
         <View style={styles.card}>
           <Row testID="settings-reminders-row" icon="bell" title="Habit reminders" sub="Local notifications at each habit's reminder time"
-            right={<Switch testID="settings-reminders-switch" accessibilityLabel="Enable habit reminders" value={settings.remindersEnabled} onValueChange={toggleReminders}
-              trackColor={{ true: colors.leaf, false: colors.surfaceTertiary }} thumbColor={colors.surface} />} />
+            right={<Toggle testID="settings-reminders-switch" accessibilityLabel="Enable habit reminders" value={settings.remindersEnabled} onValueChange={toggleReminders} />} />
           <Row testID="settings-permission-row" icon="shield" title="Notification permission" sub={permLabel}
             onPress={perm?.status === "denied" ? () => Linking.openSettings() : undefined}
             right={perm?.status === "denied" ? <Text style={styles.link}>Open Settings</Text> : null} />

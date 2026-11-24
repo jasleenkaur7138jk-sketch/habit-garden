@@ -1,7 +1,7 @@
 import Feather from "@react-native-vector-icons/feather";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, Text, TextInput, View, ViewStyle } from "react-native";
+import { ActivityIndicator, Modal, Pressable, Switch, Text, TextInput, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -40,6 +40,18 @@ export function Chip({ label, selected, onPress, icon, testID }: { label: string
       <Text style={[styles.chipText, { color: fg }]}>{label}</Text>
       {selected ? <Feather name="check" size={14} color={fg} /> : null}
     </Pressable>
+  );
+}
+
+export function Toggle({ value, onValueChange, testID, accessibilityLabel, disabled }: {
+  value: boolean; onValueChange: (v: boolean) => void; testID: string; accessibilityLabel: string; disabled?: boolean;
+}) {
+  const { colors, scheme } = useTheme();
+  const offThumb = scheme === "dark" ? colors.onSurface : colors.surface;
+  const offTrack = scheme === "dark" ? colors.muted : colors.borderStrong;
+  return (
+    <Switch testID={testID} accessibilityLabel={accessibilityLabel} value={value} onValueChange={onValueChange} disabled={disabled}
+      trackColor={{ true: colors.leaf, false: offTrack }} thumbColor={value ? colors.surface : offThumb} ios_backgroundColor={offTrack} />
   );
 }
 

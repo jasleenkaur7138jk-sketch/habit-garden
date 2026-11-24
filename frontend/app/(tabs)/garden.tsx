@@ -5,7 +5,9 @@ import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Plant } from "@/src/components/plant";
+import { SEASON_COPY, SeasonBackdrop, seasonFor } from "@/src/components/season-backdrop";
 import { Button, Chip } from "@/src/components/ui";
+import { fromKey } from "@/src/data/dates";
 import { habitStats, speciesLabel, Status, stageName } from "@/src/data/model";
 import { useApp } from "@/src/data/store";
 import { usesNativeTabs } from "@/src/navigation";
@@ -22,17 +24,24 @@ export default function GardenScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { idx, today } = useApp();
+  const { idx, today, settings } = useApp();
   const [filter, setFilter] = useState<Status>("active");
   const list = idx.filter((ix) => ix.habit.currentStatus === filter);
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const bloomed = idx.filter((ix) => ix.done.size >= 15).length;
+  const season = seasonFor(fromKey(today), settings.hemisphere ?? "north");
+  const sc = SEASON_COPY[season];
 
   return (
     <View style={styles.screen}>
+      <SeasonBackdrop season={season} />
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
         <Text style={styles.title}>Your garden</Text>
         <Text style={styles.sub}>{idx.length} plant{idx.length === 1 ? "" : "s"} · {bloomed} fully grown or in bloom</Text>
+        <View style={styles.season} testID="garden-season">
+          <Feather name={sc.icon as any} size={14} color={colors.onBrandTertiary} />
+          <Text style={styles.seasonText}>{sc.label} · {sc.line}</Text>
+        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips}>
           {FILTERS.map((f) => (
             <Chip key={f.key} testID={`garden-filter-${f.key}`} label={`${f.label} (${idx.filter((ix) => ix.habit.currentStatus === f.key).length})`}
@@ -84,7 +93,9 @@ export default function GardenScreen() {
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
-  header: { paddingHorizontal: spacing.lg, backgroundColor: c.surface },
+  header: { paddingHorizontal: spacing.lg },
+  season: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, marginTop: spacing.sm, backgroundColor: c.brandTertiary, borderRadius: radius.pill, paddingHorizontal: spacing.md, height: 30 },
+  seasonText: { fontFamily: fonts.body, fontSize: 13, color: c.onBrandTertiary },
   title: { fontFamily: fonts.display, fontSize: 28, color: c.onSurface },
   sub: { fontFamily: fonts.body, fontSize: 14, color: c.muted, marginTop: 2 },
   chipRow: { height: 56, flexGrow: 0, marginHorizontal: -spacing.lg },

@@ -27,6 +27,9 @@ An Android-first, offline-first gamified habit tracker (originally briefed for F
 - Weekly reflection: a dismissible card on Today on Sundays, plus a card in Insights for the most recent Sunday's week (top 3 plants that grew, plus stage-ups)
 - Bloom celebration: an animated achievement modal when a habit reaches 15 completions (respects reduced motion, gives haptic feedback)
 - Polish: deleteAll runs inside the write queue, contrast of future date chips, no duplicated droop message, species-correct bloom labels, plurals, the 11:30 PM suggestion, the "Not scheduled" legend swatch, the native-tabs import
+- Reflection tweak: today's unfinished habits are excluded from the reflection totals; a shared Toggle switch that is clearer in dark mode
+- Share Bloom Card: a preview card plus share in habit detail (stage 4) and a share button in the celebration. Uses react-native-view-shot and expo-sharing, native only; on web it shows an honest note instead
+- Seasonal Garden: a drifting SVG backdrop for each season (blossoms, sun, leaves, snow) and a season pill on Garden; hemisphere setting in Settings
 - Settings: theme, global reminders, permission status, reset progress versus delete all (typed confirmation), version
 
 ## Backlog

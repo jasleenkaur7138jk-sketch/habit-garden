@@ -1,13 +1,14 @@
 import Feather from "@react-native-vector-icons/feather";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Switch, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Plant } from "@/src/components/plant";
+import { ShareBloomButton } from "@/src/components/share-bloom";
 import { useReminderPermission } from "@/src/components/reminder-permission";
 import { useToast } from "@/src/components/toast";
-import { Button, ConfirmSheet, ScreenHeader } from "@/src/components/ui";
+import { Button, ConfirmSheet, ScreenHeader, Toggle } from "@/src/components/ui";
 import { addDays, formatShort, formatTime } from "@/src/data/dates";
 import { categoryOf, freqOn, habitStats, isScheduled, speciesLabel, stageName, Status } from "@/src/data/model";
 import { useApp } from "@/src/data/store";
@@ -91,8 +92,8 @@ export default function HabitDetail() {
             <Text style={[styles.rowText, { flex: 1 }]}>
               {h.reminderEnabled ? `Reminder at ${formatTime(h.reminderTime)}${settings.remindersEnabled ? "" : " (reminders off in Settings)"}` : "Reminder off"}
             </Text>
-            <Switch testID="detail-reminder-switch" accessibilityLabel="Reminder for this habit" value={h.reminderEnabled} onValueChange={toggleReminder}
-              disabled={h.currentStatus !== "active"} trackColor={{ true: colors.leaf, false: colors.surfaceTertiary }} thumbColor={colors.surface} />
+            <Toggle testID="detail-reminder-switch" accessibilityLabel="Reminder for this habit" value={h.reminderEnabled} onValueChange={toggleReminder}
+              disabled={h.currentStatus !== "active"} />
           </View>
         </View>
 
@@ -117,6 +118,7 @@ export default function HabitDetail() {
         </View>
 
         <View style={styles.actions}>
+          {s.stage === 4 && <ShareBloomButton habit={h} total={s.total} />}
           <Button testID="detail-edit-button" label="Edit habit" icon="edit-2" variant="secondary" onPress={() => router.push(`/habit/edit/${h.id}`)} />
           {h.currentStatus === "active" && <Button testID="detail-pause-button" label="Pause" icon="pause" variant="secondary" onPress={() => changeStatus("paused", "Paused. No missed days while it rests.")} />}
           {h.currentStatus === "paused" && <Button testID="detail-resume-button" label="Resume" icon="play" variant="secondary" onPress={() => changeStatus("active", "Welcome back. Habit resumed.")} />}
