@@ -8,6 +8,7 @@ import { ActivityIndicator, LogBox, Platform, StyleSheet, Text, View } from "rea
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { CelebrationProvider } from "@/src/components/celebration";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { ReminderPermissionProvider } from "@/src/components/reminder-permission";
 import { ToastProvider } from "@/src/components/toast";
@@ -78,7 +79,9 @@ export default function RootLayout() {
             <ToastProvider>
               <AppProvider>
                 <ReminderPermissionProvider>
-                  <Gate />
+                  <CelebrationProvider>
+                    <Gate />
+                  </CelebrationProvider>
                 </ReminderPermissionProvider>
               </AppProvider>
             </ToastProvider>

@@ -36,11 +36,12 @@ export interface Settings {
   remindersEnabled: boolean;
   onboardingCompleted: boolean;
   permissionAsked: boolean;
+  reflectionDismissed: string | null;
 }
 
 export const DB_VERSION = 1;
 export const emptyDb = (): Db => ({ version: DB_VERSION, habits: [], schedules: [], statusPeriods: [], completions: [], notificationRefs: [] });
-export const defaultSettings: Settings = { theme: "system", remindersEnabled: false, onboardingCompleted: false, permissionAsked: false };
+export const defaultSettings: Settings = { theme: "system", remindersEnabled: false, onboardingCompleted: false, permissionAsked: false, reflectionDismissed: null };
 
 // Versioned migrations: add a case per future schema bump so records survive app updates.
 export function migrate(raw: any): Db {

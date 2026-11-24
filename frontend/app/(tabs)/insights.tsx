@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HabitRow } from "@/src/components/habit-row";
 import { Chip } from "@/src/components/ui";
+import { WeeklyReflection } from "@/src/components/weekly-reflection";
 import { addDays, formatLong, fromKey, toKey, weekdayLetter } from "@/src/data/dates";
 import { dayStatus, habitStats, isScheduled, rangeStats } from "@/src/data/model";
 import { useApp } from "@/src/data/store";
@@ -78,6 +79,8 @@ export default function InsightsScreen() {
           <View style={styles.stat}><Text style={styles.statLabel}>Total XP</Text><Text testID="insights-xp" style={styles.statNum}>{db.completions.length * 10}</Text></View>
           <View style={styles.stat}><Text style={styles.statLabel}>Completions</Text><Text style={styles.statNum}>{db.completions.length}</Text></View>
         </View>
+
+        <WeeklyReflection idx={idx} end={addDays(today, -fromKey(today).getDay())} />
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>This week</Text>
@@ -191,7 +194,7 @@ const useStyles = makeStyles((c) => ({
   full: { backgroundColor: c.success },
   partial: { backgroundColor: c.sage },
   missed: { borderWidth: 1.5, borderColor: c.borderStrong, borderStyle: "dashed" },
-  none: { backgroundColor: "transparent" },
+  none: { backgroundColor: c.surfaceTertiary },
   future: { opacity: 0.4 },
   today: { borderWidth: 1.5, borderColor: c.brandPrimary },
   calNum: { fontFamily: fonts.body, fontSize: 13, color: c.onSurface },

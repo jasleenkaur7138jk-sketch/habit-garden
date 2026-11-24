@@ -24,6 +24,9 @@ An Android-first, offline-first gamified habit tracker (originally briefed for F
 - Pause, resume, archive, restore and delete (with confirmation) that keep history
 - Garden with Active/Paused/Archived filters and a fully-grown badge
 - Insights: 7-day and 30-day stats, weekly bars, month calendar with a legend and icons, past-day corrections, per-habit stats
+- Weekly reflection: a dismissible card on Today on Sundays, plus a card in Insights for the most recent Sunday's week (top 3 plants that grew, plus stage-ups)
+- Bloom celebration: an animated achievement modal when a habit reaches 15 completions (respects reduced motion, gives haptic feedback)
+- Polish: deleteAll runs inside the write queue, contrast of future date chips, no duplicated droop message, species-correct bloom labels, plurals, the 11:30 PM suggestion, the "Not scheduled" legend swatch, the native-tabs import
 - Settings: theme, global reminders, permission status, reset progress versus delete all (typed confirmation), version
 
 ## Backlog

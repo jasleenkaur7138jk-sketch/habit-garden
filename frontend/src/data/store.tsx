@@ -250,19 +250,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [resync, toast],
   );
 
-  const deleteAll = useCallback(async () => {
-    const ok = (await storage.setItem(DB_KEY, JSON.stringify(emptyDb()))) && (await storage.setItem(SETTINGS_KEY, JSON.stringify(defaultSettings)));
-    if (!ok) {
-      toast.show("Couldn't delete local data. Please try again.", "error");
-      return false;
-    }
-    dbRef.current = emptyDb();
-    settingsRef.current = defaultSettings;
-    setDb(dbRef.current);
-    setSettings(defaultSettings);
-    applyTheme(defaultSettings);
-    await syncReminders([], false);
-    return true;
+  const deleteAll = useCallback(() => {
+    // Runs inside the write queue so an in-flight toggle can't resurrect old data.
+    const run = queue.current.then(async () => {
+      const ok = (await storage.setItem(DB_KEY, JSON.stringify(emptyDb()))) && (await storage.setItem(SETTINGS_KEY, JSON.stringify(defaultSettings)));
+      if (!ok) {
+        toast.show("Couldn't delete local data. Please try again.", "error");
+        return false;
+      }
+      dbRef.current = emptyDb();
+      settingsRef.current = defaultSettings;
+      setDb(dbRef.current);
+      setSettings(defaultSettings);
+      applyTheme(defaultSettings);
+      await syncReminders([], false);
+      return true;
+    });
+    queue.current = run.catch(() => false);
+    return run;
   }, [toast]);
 
   const idx = useMemo(() => buildIndex(db), [db]);

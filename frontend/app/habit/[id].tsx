@@ -129,7 +129,7 @@ export default function HabitDetail() {
         </View>
       </ScrollView>
       <ConfirmSheet testID="delete-habit-sheet" visible={confirm} danger title="Delete this habit?" confirmLabel="Delete forever"
-        message={`“${h.name}”, its ${speciesLabel(h.plantSpecies).toLowerCase()} plant, all ${s.total} completion records and its reminders will be permanently removed. Archive it instead if you want to keep its history.`}
+        message={`“${h.name}”, its ${speciesLabel(h.plantSpecies).toLowerCase()} plant, ${s.total === 0 ? "its settings" : s.total === 1 ? "its 1 completion record" : `all ${s.total} completion records`} and its reminders will be permanently removed. Archive it instead if you want to keep its history.`}
         onCancel={() => setConfirm(false)}
         onConfirm={async () => { setConfirm(false); if (await deleteHabit(h.id)) { toast.show("Habit deleted."); if (router.canGoBack()) router.back(); else router.replace("/"); } }} />
     </View>

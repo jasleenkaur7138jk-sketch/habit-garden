@@ -32,7 +32,7 @@ export default function GardenScreen() {
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
         <Text style={styles.title}>Your garden</Text>
-        <Text style={styles.sub}>{idx.length} plants · {bloomed} fully grown</Text>
+        <Text style={styles.sub}>{idx.length} plant{idx.length === 1 ? "" : "s"} · {bloomed} fully grown or in bloom</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips}>
           {FILTERS.map((f) => (
             <Chip key={f.key} testID={`garden-filter-${f.key}`} label={`${f.label} (${idx.filter((ix) => ix.habit.currentStatus === f.key).length})`}
@@ -65,7 +65,7 @@ export default function GardenScreen() {
               {grown && (
                 <View style={styles.badge}>
                   <Feather name="award" size={12} color={colors.onWarning} />
-                  <Text style={styles.badgeText}>Fully grown</Text>
+                  <Text style={styles.badgeText}>{stageName(4, item.habit.plantSpecies)}</Text>
                 </View>
               )}
               <View style={styles.shelf}>

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HabitRow } from "@/src/components/habit-row";
 import { Plant } from "@/src/components/plant";
 import { Button } from "@/src/components/ui";
+import { WeeklyReflection } from "@/src/components/weekly-reflection";
 import { addDays, formatLong, fromKey, weekdayLetter } from "@/src/data/dates";
 import { habitStats, isScheduled, speciesLabel, stageName, statusOn } from "@/src/data/model";
 import { useApp } from "@/src/data/store";
@@ -19,7 +20,7 @@ export default function TodayScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { idx, today, db } = useApp();
+  const { idx, today, db, settings, updateSettings } = useApp();
   const [selected, setSelected] = useState(today);
   const prevToday = useRef(today);
   const stripRef = useRef<any>(null);
@@ -41,9 +42,10 @@ export default function TodayScreen() {
   const anyDroop = active.some((ix) => habitStats(ix, today).drooping);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const message = scheduled.length && completed === scheduled.length ? "All tended for today." : anyDroop ? "A missed day does not erase your growth." : "Every small action takes root.";
+  const message = scheduled.length && completed === scheduled.length ? "All tended for today." : anyDroop && !fStats?.drooping ? "A missed day does not erase your growth." : "Every small action takes root.";
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const isFuture = selected > today;
+  const showReflection = fromKey(today).getDay() === 0 && selected === today && idx.length > 0 && settings.reflectionDismissed !== today;
 
   return (
     <View style={styles.screen}>
@@ -65,7 +67,7 @@ export default function TodayScreen() {
             return (
               <Pressable key={d} testID={`date-${d}`} onPress={() => setSelected(d)} accessibilityRole="button" accessibilityState={{ selected: sel }}
                 accessibilityLabel={`${formatLong(d)}${d === today ? ", today" : ""}${d > today ? ", upcoming" : ""}`}
-                style={[styles.day, sel && styles.daySel, d > today && !sel && { opacity: 0.55 }]}>
+                style={[styles.day, sel && styles.daySel, d > today && !sel && styles.dayFuture]}>
                 <Text style={[styles.dayW, sel && styles.dayTextSel]}>{weekdayLetter(d)}</Text>
                 <Text style={[styles.dayN, sel && styles.dayTextSel]}>{fromKey(d).getDate()}</Text>
                 {d === today && <View style={[styles.dot, sel && { backgroundColor: colors.onBrandPrimary }]} />}
@@ -85,6 +87,7 @@ export default function TodayScreen() {
           </View>
         ) : (
           <>
+            {showReflection && <WeeklyReflection idx={idx} end={today} onDismiss={() => updateSettings({ reflectionDismissed: today })} />}
             {featured && fStats && (
               <Animated.View entering={FadeInDown.duration(400)}>
                 <Pressable testID="featured-plant-card" onPress={() => router.push(`/habit/${featured.habit.id}`)} style={styles.hero}
@@ -93,7 +96,7 @@ export default function TodayScreen() {
                   <View style={{ flex: 1, gap: 6 }}>
                     <Text style={styles.heroLabel}>{speciesLabel(featured.habit.plantSpecies)} · {stageName(fStats.stage, featured.habit.plantSpecies)}</Text>
                     <Text style={styles.heroName} numberOfLines={2}>{featured.habit.name}</Text>
-                    <Text style={styles.heroMsg}>{fStats.drooping ? "A little droopy. One tending will perk it up." : message}</Text>
+                    <Text style={styles.heroMsg}>{fStats.drooping ? "A little droopy. One tending will perk it up." : fStats.stage < 4 ? `${fStats.remaining} more to ${stageName(fStats.stage + 1, featured.habit.plantSpecies)}` : "Fully grown. A true achievement."}</Text>
                   </View>
                 </Pressable>
               </Animated.View>
@@ -148,6 +151,7 @@ const useStyles = makeStyles((c) => ({
   strip: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   day: { width: 48, height: 64, flexShrink: 0, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: c.surfaceSecondary, gap: 2 },
   daySel: { backgroundColor: c.brandPrimary },
+  dayFuture: { backgroundColor: c.surface, borderWidth: 1, borderStyle: "dashed", borderColor: c.borderStrong },
   dayW: { fontFamily: fonts.body, fontSize: 12, color: c.muted },
   dayN: { fontFamily: fonts.body, fontSize: 17, color: c.onSurface, fontWeight: "500" },
   dayTextSel: { color: c.onBrandPrimary },

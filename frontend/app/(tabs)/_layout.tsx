@@ -1,6 +1,6 @@
 import Feather from "@react-native-vector-icons/feather";
 import { Redirect, Tabs } from "expo-router";
-import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { NativeTabs } from "expo-router/native-tabs";
 import { Platform } from "react-native";
 
 import { useApp } from "@/src/data/store";

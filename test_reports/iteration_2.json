@@ -1,0 +1,34 @@
+{
+  "summary": "Frontend-only E2E test of HabitBloom iteration 2 on the Expo web preview (390x844), using localStorage seeds and a fixed Sunday clock (page.clock, Sun Nov 22 2026). PASS: Weekly Reflection on Insights (week Nov 16-22, message, total 16/26, top-3 rows sorted with 'now <stage>', all checked by hand). It also passes on Sunday (15/26, includes today) and in the quiet-week case ('A quiet week', 0 of 4, no rows). On Today the card is hidden on a non-Sunday and when another date is selected. On Sunday it shows with a 48x48 dismiss; dismissing saves settings.reflectionDismissed='2026-11-22' and survives a reload. Bloom Celebration: 14->15 shows the modal with 'Achievement unlocked' and 'In bloom!' (sunflower) or 'Fully grown!' (bonsai). The close button and the backdrop both close it, undo then redo celebrates again, a past-date bloom celebrates, and toggling at 8->9 or 4->5 does not. Polish (a, c, d, e, f, g) pass. Regressions pass: theme dark/light changes the UI right away and persists after reload, saving from a direct /habit/new goes to '/', deleting from a direct /habit/{id} goes to '/', and Delete all goes to /onboarding. FAILED: polish (b), the duplicated droop message, is NOT fixed. Minor: a quick double-tap on the toggle that blooms the plant closes the celebration right away.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Today featured card + progress subtitle", "issue": "Polish (b) NOT fixed. When some active plant is drooping but the featured habit is not, the featured card (app/(tabs)/index.tsx:99, falls back to `message`) and the progress subtitle (index.tsx:110, `message`) both read 'A missed day does not erase your growth.'. Reproduced with the default seed on Tue Nov 24 (featured TEST_Bloom/TEST_Weekday, drooping TEST_Grow/TEST_Late) and on Sunday. The fix only covers the case where the featured plant itself is drooping. Suggested fix: show a different line on the hero (e.g. stage progress or 'Every small action takes root.') or leave `message` out of one of the two places.", "testID": "featured-plant-card / today-progress-count", "priority": "MEDIUM"},
+      {"component": "Bloom celebration on double-tap", "issue": "Double-tapping habit-toggle-{id} at 14 completions saves only 1 completion (locks work) and the modal renders (seen by a MutationObserver), but the second tap lands on the full-screen backdrop Pressable (celebration.tsx:29) and closes it right away. The user never sees the celebration. Suggested fix: ignore backdrop presses for ~500ms after opening.", "testID": "bloom-celebration", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Today (Sunday)", "issues": ["The reflection on Today on Sunday includes today, which is still in progress, so habits not yet done today count as untended (e.g. '15 of 26 scheduled habits tended' in the morning). Consider ending at yesterday, or label it 'so far'."]},
+      {"screen": "Settings (dark)", "issues": ["In dark theme the 'Habit reminders' Switch off-state track is barely visible against the card."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/tests/habitbloom_seed.js", "/app/tests/habitbloom_iter2_flows.md"],
+  "action_items": [
+    "Fix the duplicated 'A missed day does not erase your growth.' between featured-plant-card (index.tsx:99) and the progress subtitle (index.tsx:110) when a non-featured plant is drooping.",
+    "(Low) Stop a double-tap from closing the bloom celebration right away: add a short guard on the backdrop onPress in src/components/celebration.tsx:29.",
+    "(Optional) Decide whether the Sunday reflection on Today should leave out today's unfinished habits."
+  ],
+  "critical_code_review_comments": [
+    "celebration.tsx:43 hardcodes '15 completions'; the threshold also lives in model.ts THRESHOLDS/stageFor. Export a BLOOM_AT constant to keep them in sync. habit-row.tsx:31 also hardcodes `=== 14`.",
+    "habit-row.tsx:31 computes willBloom from the rendered `ix`, which may be stale. It is safe today only because store locks reject concurrent toggles of the same key.",
+    "No deprecated Expo packages (expo-av, expo-barcode-scanner, expo-background-fetch) in package.json."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (no backend)", "frontend": "~93% (1 of 7 polish fixes not done; 1 low-priority edge case; all new features and regressions pass)"},
+  "seed_data_creation": "Only localStorage in the test browser contexts (the habitbloom_seed.js variants plus a quiet-week seed). No server data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The system date is around Tue Nov 24 2026 (UTC). Use page.clock.set_fixed_time before the first goto to simulate Sunday. Seed and expected values are in /app/tests/habitbloom_iter2_flows.md. Reminders can't be tested on web.",
+  "rca_of_issue": "Duplicate message: index.tsx:45 computes `message` = 'A missed day...' when anyDroop && !fStats.drooping. The hero (line 99) shows `message` whenever the featured plant isn't drooping, and the progress subtitle (line 110) always shows `message`, so the text appears twice."
+}

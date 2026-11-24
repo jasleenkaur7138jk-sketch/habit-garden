@@ -24,7 +24,7 @@ const SUGGESTIONS: { name: string; category: Category; frequency: Frequency; tar
   { name: "Read for 20 minutes", category: "study", frequency: "daily", targetTime: "21:00", plantSpecies: "lavender" },
   { name: "Walk for 30 minutes", category: "fitness", frequency: "daily", targetTime: "18:00", plantSpecies: "sunflower" },
   { name: "Meditate for 10 minutes", category: "mind", frequency: "daily", targetTime: "07:00", plantSpecies: "bonsai" },
-  { name: "Go to bed before 11:30 PM", category: "mind", frequency: "daily", targetTime: "23:00", plantSpecies: "lavender" },
+  { name: "Go to bed before 11:30 PM", category: "mind", frequency: "daily", targetTime: "23:30", plantSpecies: "lavender" },
 ];
 
 export default function Onboarding() {

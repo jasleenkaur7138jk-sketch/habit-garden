@@ -86,7 +86,7 @@ export default function SettingsScreen() {
 
         <View style={styles.about} testID="settings-about">
           <Text style={styles.appName}>HabitBloom</Text>
-          <Text style={styles.rowSub}>Version {Constants.expoConfig?.version ?? "1.0.0"} · {db.habits.length} habits on this device</Text>
+          <Text style={styles.rowSub}>Version {Constants.expoConfig?.version ?? "1.0.0"} · {db.habits.length} habit{db.habits.length === 1 ? "" : "s"} on this device</Text>
         </View>
       </ScrollView>
 

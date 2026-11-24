@@ -5,6 +5,7 @@ import React from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring } from "react-native-reanimated";
 
+import { useCelebration } from "@/src/components/celebration";
 import { formatTime } from "@/src/data/dates";
 import { categoryOf, HabitIdx } from "@/src/data/model";
 import { useApp } from "@/src/data/store";
@@ -15,6 +16,7 @@ export function HabitRow({ ix, date }: { ix: HabitIdx; date: string }) {
   const { colors } = useTheme();
   const router = useRouter();
   const { today, toggleCompletion } = useApp();
+  const { celebrate } = useCelebration();
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -26,7 +28,9 @@ export function HabitRow({ ix, date }: { ix: HabitIdx; date: string }) {
   const onToggle = async () => {
     if (!reduced) scale.value = withSequence(withSpring(1.18, { damping: 6 }), withSpring(1));
     if (Platform.OS !== "web") Haptics.impactAsync(done ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
-    await toggleCompletion(h.id, date);
+    const willBloom = !done && ix.done.size === 14;
+    const ok = await toggleCompletion(h.id, date);
+    if (ok && willBloom) celebrate(h);
   };
 
   return (
