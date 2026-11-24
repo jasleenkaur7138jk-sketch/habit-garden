@@ -1,0 +1,44 @@
+{
+  "summary": "Frontend-only test of the new garden scene at 390x844 (web preview, Playwright, localStorage seed /app/tests/habitbloom_seed.js plus extra habits). Working: the scene renders sky, hills, grass tufts, path, sun and 3 animated bees, in light and dark mode. Each pot sign shows the habit name and 'Species · Stage'. The award icon appears only on the fully grown pot (hA). Tapping a pot opens /habit/{id}. Arrange toggles 'Done' and the hint text. Dragging (mouse down/move/up) works only in Arrange mode and is clamped (dragging far up-left gives [0,0], far down-right gives [1,1], and the pot stays inside the scene). The position is saved to settings.gardenLayout and survives reload. Tapping a pot while arranging does not navigate. The garden-grid does not scroll while arranging. Tidy resets only the filtered habits (the paused hD entry is kept). Switching filter exits Arrange mode. garden-empty shows for Archived. With 10 habits the scene grows to 808px and scrolls when not arranging, with no default-layout overlaps. Regression passed: Today toggle saves a completion, Insights renders, the Settings export download includes settings.gardenLayout. No page errors. Two real bugs: (1) while arranging, scrolling is disabled but the content is taller than the viewport, so the Tidy button is almost hidden (with 4 habits) or unreachable (with 7+), and the lower pots can't be reached; (2) saved positions are fractions of a scene height that depends on the habit count, so adding habits moves custom pots, which can then overlap default pots. No deprecated Expo packages were found.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Garden Arrange mode / Tidy button", "issue": "While arranging, garden-grid sets scrollEnabled=false, but the content (hint + scene sized to sceneMin + Tidy button) is about 61px taller than the viewport even with 4 habits. The Tidy button sits at y=765-817 with the tab bar starting at about 780, so only about 15px of it shows. With 10 habits the content is 941px against 620px, Tidy is at y=1025 and the last-row pot hX6 is at y=765, and neither can be reached because the list can't scroll while arranging.", "testID": "garden-tidy-button", "priority": "HIGH"},
+      {"component": "GardenScene saved positions", "issue": "gardenLayout stores y as a fraction of freeH = sceneHeight - 206, and sceneHeight depends on the number of rows (items.length). Adding, pausing or archiving habits changes the height and moves every custom pot. Repro: hE saved at [0.55,0.69] with 4 habits is at y=496. After adding 6 habits it moves to y=676 and overlaps the default pot hX4 (139,597, 112x126).", "testID": "garden-plant-hE", "priority": "MEDIUM"},
+      {"component": "Pot tap in Arrange mode", "issue": "Pan onFinalize calls onDrop on every touch, even a plain tap with no movement, so tapping a pot while arranging writes its default position into gardenLayout (e.g. hB:[0.5,0]). That pins the pot and it no longer reflows. Harmless but unintended. Fix: only save when translation is greater than a small threshold, or use onEnd with a success check.", "testID": "garden-plant-hB", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Garden", "issues": [
+        "Sign meta text is cut off on 390px for longer values: 'Sunflower · In bloo…'. The sign is POT_W-4=108px wide at 10px font. Consider allowing 2 lines or a shorter stage label.",
+        "The three pots per row are only 1px apart (x=26/139/252, width 112), so the signs nearly touch.",
+        "Bees are drawn above the pots and signs and sometimes fly across sign text for a moment. Consider rendering the bees under the signs or keeping them out of the pots' area.",
+        "The bee never flips direction (scaleX is always 1), so on the way back it flies backwards."
+      ]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/tests/habitbloom_seed.js", "/app/tests/garden_helpers.md"],
+  "action_items": [
+    "HIGH: Make the Tidy button and all pots reachable in Arrange mode. Options: put Tidy in the header next to Done, make sceneMin take the hint and Tidy height into account, and allow scrolling while arranging, e.g. scroll by dragging outside the pots, or use a pan that activates only after a long press (activateAfterLongPress) so the ScrollView keeps working.",
+    "MEDIUM: Save pot positions so they don't depend on the habit count, e.g. as absolute row units or y in px / ROW_H, or keep the scene height at least as tall as the lowest custom pot. Also avoid placing default-positioned pots on top of custom ones.",
+    "LOW: Don't call onDrop on a plain tap (check the translation in onEnd).",
+    "LOW: When a backup is restored, check that every gardenLayout value is a [number, number] pair. A bad file today ends up in pos[0] and breaks the transforms (NaN).",
+    "LOW: Delete a habit's gardenLayout entry when the habit is deleted, so old entries don't pile up.",
+    "Cosmetic: the truncated sign meta, the tight gaps between pots, and bees flying across the signs."
+  ],
+  "critical_code_review_comments": [
+    "garden-scene.tsx:66-69,156: positions are scaled by freeH, which comes from the height, which comes from items.length, so layouts move when the number of habits changes.",
+    "garden.tsx:75: scrollEnabled={!arranging} together with sceneMin = gridHeight - 88 means the content always overflows the viewport while arranging (hint ~20px, gaps 32px, padding 48px, Tidy 52px).",
+    "garden-scene.tsx:89-92: onFinalize also fires for cancelled gestures and taps, and saves a layout entry every time.",
+    "garden.tsx:39-40: onDrop merges from the render-time settings.gardenLayout instead of settingsRef. Two drops before a re-render could overwrite each other (unlikely).",
+    "garden.tsx:115-121: the styles card, cardGrown, shelf, badge, badgeText, name and meta are left over from the old grid and no longer used."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only app)", "frontend": "90% - 14 of 16 checks passed (2 failed: Tidy/pots out of reach in Arrange mode, and custom positions moving and overlapping with 7+ habits)"},
+  "seed_data_creation": "Only in the browser context's localStorage (TEST_ habits hA..hE plus hX1..hX6). No server data.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Each browser_automation call is a fresh context: goto BASE, page.evaluate(open('/app/tests/habitbloom_seed.js').read()), then goto /garden. Drag: mouse.move, mouse.down, mouse.move in about 12 steps, mouse.up on [data-testid=garden-plant-<id>] (y = box.y + 40). In Arrange mode the Pressable is disabled, so use page.mouse.click instead of page.click. Read the layout with JSON.parse(JSON.parse(localStorage.habitbloom_settings)).gardenLayout. Read scroll with document.querySelector('[data-testid=garden-grid]').scrollTop. Export can be checked with page.expect_download on settings-backup-export.",
+  "rca_of_issue": "Tidy out of reach: GardenScene height = max(minHeight, rows*168+136) with minHeight = gridHeight - 88. The hint, gaps, padding and the 52px Tidy button below the scene push the content past the viewport, and garden.tsx sets scrollEnabled=false while arranging, so the overflow can't be scrolled to. Position drift: Pot converts the saved fraction pos[1] to px using freeH = height - 206, and height grows with ceil(n/3)."
+}

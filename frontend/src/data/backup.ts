@@ -21,7 +21,7 @@ export function buildBackup(db: Db, s: Settings): string {
     format: 1,
     exportedAt: new Date().toISOString(),
     db,
-    settings: { theme: s.theme, hemisphere: s.hemisphere, favoriteSpecies: s.favoriteSpecies, reflectionDismissed: s.reflectionDismissed, userName: s.userName },
+    settings: { theme: s.theme, hemisphere: s.hemisphere, favoriteSpecies: s.favoriteSpecies, reflectionDismissed: s.reflectionDismissed, userName: s.userName, gardenLayout: s.gardenLayout },
   };
   return JSON.stringify(file, null, 2);
 }
