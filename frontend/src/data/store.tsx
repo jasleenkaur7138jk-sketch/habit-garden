@@ -7,9 +7,10 @@ import { storage } from "@/src/utils/storage";
 
 import { addDays, todayKey } from "./dates";
 import {
-  buildIndex, Category, Db, defaultSettings, emptyDb, Frequency, freqOn, Habit, HabitIdx, isScheduled, migrate, newId, Settings, Species, Status,
+  buildIndex, Category, Db, defaultSettings, emptyDb, Frequency, freqOn, Habit, HabitIdx, migrate, newId, Settings, Species, Status,
 } from "./model";
-import { Nudge, syncReminders } from "./reminders";
+import { syncReminders } from "./reminders";
+import { syncNotifications, toggleInDb } from "./sync";
 import { updateWidget } from "@/src/widget";
 
 const DB_KEY = "habitbloom_db";
@@ -94,24 +95,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Serialized so overlapping runs can't leave stale notifications behind.
   const resync = useCallback((d: Db, s: Settings) => {
     syncQueue.current = syncQueue.current.then(async () => {
-      const t = todayKey();
-      const idxs = buildIndex(d);
-      const habits = idxs.map((ix) => ({ ...ix.habit, frequency: freqOn(ix, t) }));
-      // One gentle nudge per habit: the morning after its next pending scheduled day.
-      // Completing that day re-runs this sync and cancels the nudge.
-      const nudges: Nudge[] = [];
-      if (s.nudgesEnabled) {
-        for (const ix of idxs) {
-          if (ix.habit.currentStatus !== "active") continue;
-          let k = isScheduled(ix, t) && !ix.done.has(t) ? t : null;
-          for (let i = 1; !k && i <= 7; i++) if (isScheduled(ix, addDays(t, i))) k = addDays(t, i);
-          if (k) nudges.push({ date: addDays(k, 1), habit: ix.habit });
-        }
-      }
-      await syncReminders(habits, s.remindersEnabled, nudges);
+      await syncNotifications(d, s);
       await updateWidget();
     }).catch(() => {});
     return syncQueue.current;
+  }, []);
+
+  // Pick up changes made from the home-screen widget while the app was in the background.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st !== "active" || statusRef.current !== "ready") return;
+      queue.current = queue.current.then(async () => {
+        const raw = await storage.getItem(DB_KEY, MISSING);
+        if (typeof raw !== "string" || raw === MISSING || raw === JSON.stringify(dbRef.current)) return;
+        try {
+          const next = migrate(JSON.parse(raw));
+          dbRef.current = next;
+          setDb(next);
+        } catch {
+          // keep in-memory records; never overwrite with unreadable data
+        }
+      }).catch(() => {});
+    });
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {
@@ -237,16 +243,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (locks.current.has(key)) return false;
       locks.current.add(key);
       try {
-        return await mutate((d) => {
-          if (date > todayKey()) return d; // never complete the future
-          const ix = buildIndex(d).find((x) => x.habit.id === habitId);
-          if (!ix || date < ix.habit.createdDate) return d;
-          if (ix.done.has(date)) {
-            return { ...d, completions: d.completions.filter((c) => !(c.habitId === habitId && c.localDate === date)) };
-          }
-          if (!isScheduled(ix, date)) return d;
-          return { ...d, completions: [...d.completions, { id: newId(), habitId, localDate: date, completedAt: new Date().toISOString() }] };
-        });
+        return await mutate((d) => toggleInDb(d, habitId, date));
       } finally {
         locks.current.delete(key);
       }
@@ -296,7 +293,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const restoreBackup = useCallback((next: Db, patch: Partial<Settings>) => {
     // Replaces everything on this device. Reminders start off (permission is per phone); badges are re-seeded quietly.
     const run = queue.current.then(async () => {
-      const s: Settings = { ...defaultSettings, ...patch, onboardingCompleted: true, remindersEnabled: false, badgesSeen: [], badgesInitialized: false, permissionAsked: settingsRef.current.permissionAsked };
+      const cleanName = typeof patch.userName === "string" ? patch.userName.trim().replace(/\s+/g, " ").slice(0, 40) : "";
+      const s: Settings = { ...defaultSettings, ...patch, userName: cleanName, onboardingCompleted: true, remindersEnabled: false, badgesSeen: [], badgesInitialized: false, permissionAsked: settingsRef.current.permissionAsked };
       const ok = (await storage.setItem(DB_KEY, JSON.stringify(next))) && (await storage.setItem(SETTINGS_KEY, JSON.stringify(s)));
       if (!ok) {
         toast.show("Couldn't restore the backup on this device. Please try again.", "error");

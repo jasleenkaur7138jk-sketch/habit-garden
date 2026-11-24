@@ -17,8 +17,18 @@ export function registerWidget() {
   const { registerWidgetTaskHandler } = require("react-native-android-widget");
   const { loadWidgetData } = require("./data");
   const { TodayWidget } = require("./today-widget");
-  registerWidgetTaskHandler(async ({ widgetAction, renderWidget }: { widgetAction: string; renderWidget: (w: unknown) => void }) => {
+  registerWidgetTaskHandler(async ({ widgetAction, clickAction, clickActionData, renderWidget }: {
+    widgetAction: string; clickAction?: string; clickActionData?: Record<string, unknown>; renderWidget: (w: unknown) => void;
+  }) => {
     if (widgetAction === "WIDGET_DELETED") return;
+    if (widgetAction === "WIDGET_CLICK" && clickAction === "TOGGLE_HABIT" && typeof clickActionData?.habitId === "string") {
+      try {
+        const { toggleFromWidget } = require("./data");
+        await toggleFromWidget(clickActionData.habitId);
+      } catch {
+        // still redraw below so the widget shows the true saved state
+      }
+    }
     renderWidget(TodayWidget({ data: await loadWidgetData() }));
   });
 }

@@ -23,6 +23,8 @@ export interface HabitStatusPeriod { id: string; habitId: string; status: Status
 export interface HabitCompletion { id: string; habitId: string; localDate: string; completedAt: string }
 export interface NotificationRef { habitId: string; notificationIds: string[] }
 
+export interface Nudge { date: string; habit: Habit }
+
 export interface Db {
   version: number;
   habits: Habit[];

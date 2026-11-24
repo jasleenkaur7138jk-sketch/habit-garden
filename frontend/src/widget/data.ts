@@ -1,6 +1,7 @@
 // Builds the widget's data straight from on-device records (works headless, app closed, offline).
 import { todayKey, formatTime } from "@/src/data/dates";
-import { buildIndex, habitStats, isScheduled, migrate, Species, speciesLabel, stageName } from "@/src/data/model";
+import { buildIndex, Db, defaultSettings, habitStats, isScheduled, migrate, Settings, Species, speciesLabel, stageName } from "@/src/data/model";
+import { syncNotifications, toggleInDb } from "@/src/data/sync";
 import { storage } from "@/src/utils/storage";
 
 export interface WidgetData {
@@ -9,6 +10,27 @@ export interface WidgetData {
   scheduled: number;
   featured: { name: string; species: Species; stage: number; drooping: boolean; label: string } | null;
   hasHabits: boolean;
+}
+
+// Tick/untick a habit for today straight from the home-screen widget (headless, app closed, offline).
+export async function toggleFromWidget(habitId: string) {
+  const raw = await storage.getItem("habitbloom_db", null);
+  const rawS = await storage.getItem("habitbloom_settings", null);
+  if (typeof raw !== "string") return;
+  let db: Db;
+  try {
+    db = migrate(JSON.parse(raw));
+  } catch {
+    return; // unreadable records: never overwrite
+  }
+  const next = toggleInDb(db, habitId, todayKey());
+  if (next === db) return;
+  if (!(await storage.setItem("habitbloom_db", JSON.stringify(next)))) return;
+  let settings: Settings = defaultSettings;
+  try {
+    if (typeof rawS === "string") settings = { ...defaultSettings, ...JSON.parse(rawS) };
+  } catch {}
+  await syncNotifications(next, settings); // cancels today's missed-day nudge when ticked
 }
 
 export async function loadWidgetData(): Promise<WidgetData | null> {

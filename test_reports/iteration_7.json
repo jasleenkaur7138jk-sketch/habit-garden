@@ -1,0 +1,40 @@
+{
+  "summary": "Iteration 7 (frontend only, 390x844 web + native code review). Everything requested passed on web: Today toggle/undo through the shared toggleInDb, a rapid double-tap created exactly 1 completion, the future date's toggle has aria-disabled=true and tapping it saves nothing, and past-date correction plus undo in Insights works (days before the habit was created show 'No scheduled habits'). Badge toast reads 'Lovely work, Maya! New badge earned: First sprout, Perfect day' with a name and 'New badge earned: First sprout, Perfect day' without one. The onboarding name '  Maya  ' is saved as 'Maya'. The Settings name '  Sam   Lee ' is saved as 'Sam Lee' on blur and survives a reload. The greeting shows 'Good evening, Maya!' or 'Good evening' with no stray comma. Clearing the name with Enter saves ''. The Android bundle returns 200. Native code review: the widget TOGGLE_HABIT circle, the WIDGET_CLICK handler, toggleFromWidget (read, toggleInDb for today, write, syncNotifications, re-render), the AppState 'active' reload that never overwrites unreadable data, and the reminder/nudge wording with the name (no stray comma when empty) all match the spec. One real defect: Restore Backup does not clean settings.userName. Untrimmed, null or overlong names are saved as they are, and a null name makes syncReminders throw on native.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Restore backup -> userName", "issue": "restoreBackup (src/data/store.tsx:296) copies backup.settings.userName unchanged; pickBackup (src/data/backup.ts:62) does not check it. Verified on web: '   Zed     Q   ' is saved as is and the greeting reads 'Good evening,    Zed     Q   !'; a 120-char name is saved (onboarding and Settings cap at 40); null is saved as null. The same raw value goes into the badge toast and the notifications.", "testID": "today-greeting", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Reminders/nudges + widget tick (native)", "issue": "src/data/reminders.ts:42 runs `const name = userName.trim()` before the try block. If settings.userName is null or not a string (possible through restore, see above), syncReminders throws. On native, reminders and nudges are then never rescheduled, with no visible error (store.resync swallows it). In the widget task, toggleFromWidget rejects after the tick is saved, so renderWidget (index.android.ts:28) never runs and the widget keeps the old state.", "affected_testIDs": []}
+    ],
+    "design_issues": [
+      {"screen": "Android widget (code review)", "issues": ["The TOGGLE_HABIT circle is 36dp (today-widget.tsx:40). Android's minimum touch target is 48dp, and the circle sits right next to the OPEN_URI row, so a near-miss opens the app instead of ticking. Consider a 44-48dp tap area around the 36dp visual."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iteration_7.json"],
+  "action_items": [
+    "Clean userName on restore, in restoreBackup or pickBackup: `typeof v === 'string' ? v.trim().replace(/\\s+/g,' ').slice(0,40) : ''`. Ideally also clean it when settings load from storage.",
+    "reminders.ts: make the name handling safe and move it inside the try: `const name = typeof userName === 'string' ? userName.trim() : ''`.",
+    "index.android.ts: wrap toggleFromWidget in try/catch so renderWidget always runs after a tick.",
+    "Optional: when the app is foregrounded in multi-window/split-screen, AppState stays 'active', so a widget tick is not reloaded and the next in-app mutation overwrites it (lost update). Consider re-reading storage in mutate, or running the same reload on a widget-triggered event.",
+    "Optional: rapid double-taps on the widget start two headless tasks with no lock. Both read the same state, so the second tap is lost rather than undoing (no duplicates are possible). Acceptable; noting it only.",
+    "Optional: enlarge the widget tick target to 48dp."
+  ],
+  "critical_code_review_comments": [
+    "sync.ts toggleInDb: correct guards (no future dates, nothing before createdDate, nothing on unscheduled days for new ticks; untick is always allowed). It returns the same reference when nothing changes, so mutate and toggleFromWidget skip the write.",
+    "widget/data.ts toggleFromWidget: returns early if records are missing or unreadable (never overwrites), checks the setItem result, merges settings with defaults, then calls syncNotifications. Fine.",
+    "store.tsx AppState reload: goes through the mutation queue, skips when the JSON is unchanged and keeps in-memory data if parsing fails. Settings are not reloaded, which is fine because the widget never writes settings.",
+    "reminders.ts copy checked: reminder body 'Hi Maya, time to tend your “X” habit.' or 'Time to tend your “X” habit.'; nudge title 'Maya, your succulent needs your help' or 'Your succulent needs your help'; plural 'Maya, 2 plants need your help'; body 'Keep going, Maya, you can do this!' or 'Keep going, you can do this!'. No stray comma.",
+    "tsc --noEmit: only existing errors in src/theme.ts:120-121 (StyleSheet.NamedStyles type), none in the new or changed files.",
+    "No deprecated Expo packages (expo-av, expo-barcode-scanner, expo-background-fetch) in the changed files."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only app)", "frontend": "100% of requested web regression checks passed; 1 medium code defect found (unclean userName from restore leading to a native syncReminders crash)"},
+  "seed_data_creation": "None persistent. Each browser run used a fresh, isolated localStorage (onboarding suggestion habit, creation date moved back 5 days for the past-date test). The temporary /tmp/TEST_backup_*.json files were deleted.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "localStorage values are double-encoded JSON: read with JSON.parse(JSON.parse(localStorage.getItem('habitbloom_db'))). Reloading on /settings stays on that route; go to '/' to see today-greeting. For past-date tests, move habits[].createdDate back, then open /insights and click calendar-day-<date> and habit-toggle-<id> inside insights-selected-day. Restore can be driven on web with page.expect_file_chooser on onboarding-restore, then onboarding-restore-sheet-confirm. The widget and notifications can only be code-reviewed (not on web). expo.err.log has a stale 19:39 'expo-sqlite plugin' error; it is unrelated, since sqlite is not referenced anywhere.",
+  "rca_of_issue": "Untrimmed or null name: restoreBackup spreads `patch` (backup.settings) into Settings without checking it, while onboarding and Settings both clean the name. reminders.ts calls .trim() on it outside its try/catch, so a non-string throws out of syncReminders, then syncNotifications, then toggleFromWidget, which skips renderWidget. Reproduced on web by restoring backups with userName '   Zed     Q   ', null and 'A'*120; the stored values and greeting are shown in the summary. Fix: clean the name on restore and guard the .trim()."
+}

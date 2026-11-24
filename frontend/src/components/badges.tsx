@@ -39,7 +39,7 @@ export function BadgeWatcher() {
     if (!fresh.length && kept.length === seen.length) return;
     if (fresh.length) {
       const titles = badges.filter((b) => fresh.includes(b.id)).map((b) => b.title).join(", ");
-      toast.show(`New badge earned: ${titles}`, "badge");
+      toast.show(`${settings.userName ? `Lovely work, ${settings.userName}! ` : ""}New badge earned: ${titles}`, "badge");
     }
     updateSettings({ badgesSeen: [...kept, ...fresh] });
   }, [key, seen, celebrating, settings.badgesInitialized]); // eslint-disable-line react-hooks/exhaustive-deps

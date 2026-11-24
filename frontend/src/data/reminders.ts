@@ -3,7 +3,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
-import { speciesLabel, type Habit, type NotificationRef } from "./model";
+import { speciesLabel, type Habit, type NotificationRef, type Nudge } from "./model";
 
 export const remindersSupported = Platform.OS !== "web";
 const CHANNEL = "habit-reminders";
@@ -36,11 +36,10 @@ async function ensureChannel() {
   });
 }
 
-export interface Nudge { date: string; habit: Habit }
-
 // Cancels every scheduled reminder and reschedules from current records.
 // Deterministic identifiers + full resync prevent duplicates.
-export async function syncReminders(habits: Habit[], globalEnabled: boolean, nudges: Nudge[] = []): Promise<NotificationRef[]> {
+export async function syncReminders(habits: Habit[], globalEnabled: boolean, nudges: Nudge[] = [], userName = ""): Promise<NotificationRef[]> {
+  const name = typeof userName === "string" ? userName.trim() : "";
   if (!remindersSupported) return [];
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -54,7 +53,7 @@ export async function syncReminders(habits: Habit[], globalEnabled: boolean, nud
       const [hour, minute] = h.reminderTime.split(":").map(Number);
       const content = {
         title: "HabitBloom",
-        body: `Time to tend your “${h.name}” habit.`,
+        body: name ? `Hi ${name}, time to tend your “${h.name}” habit.` : `Time to tend your “${h.name}” habit.`,
         data: { habitId: h.id },
       };
       const ids: string[] = [];
@@ -91,10 +90,12 @@ export async function syncReminders(habits: Habit[], globalEnabled: boolean, nud
       await Notifications.scheduleNotificationAsync({
         identifier: `hb-nudge-${date}`,
         content: {
-          title: one ? `Your ${speciesLabel(one.plantSpecies).toLowerCase()} needs your help` : `${hs.length} plants need your help`,
+          title: one
+            ? `${name ? `${name}, your` : "Your"} ${speciesLabel(one.plantSpecies).toLowerCase()} needs your help`
+            : `${name ? `${name}, ${hs.length}` : `${hs.length}`} plants need your help`,
           body: one
-            ? `“${one.name}” was missed yesterday and its plant is drooping. Keep going, you can do this! One small step today perks it right back up.`
-            : `A few habits were missed yesterday and their plants are drooping. Keep going, you can do this! One small step today perks them right back up.`,
+            ? `“${one.name}” was missed yesterday and its plant is drooping. Keep going${name ? `, ${name}` : ""}, you can do this! One small step today perks it right back up.`
+            : `A few habits were missed yesterday and their plants are drooping. Keep going${name ? `, ${name}` : ""}, you can do this! One small step today perks them right back up.`,
           data: one ? { habitId: one.id } : {},
         },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: CHANNEL },

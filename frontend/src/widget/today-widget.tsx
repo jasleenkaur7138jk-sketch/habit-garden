@@ -35,10 +35,15 @@ function Body({ data, c }: { data: WidgetData | null; c: ThemeColors }) {
         <TextWidget text={data.scheduled ? `${data.completed} of ${data.scheduled} tended today` : "A rest day for your garden"} style={heading} />
         {data.scheduled > 0 && data.completed === data.scheduled && <TextWidget text="All tended for today." style={{ ...small, color: h(c.success) }} />}
         {data.habits.slice(0, 3).map((x) => (
-          <FlexWidget key={x.id} clickAction="OPEN_URI" clickActionData={{ uri: `habitbloom://habit/${x.id}` }} style={{ flexDirection: "row", alignItems: "center", flexGap: 6, width: "match_parent" }}>
-            <TextWidget text={x.done ? "●" : "○"} style={{ fontSize: 13, color: h(x.done ? c.success : c.borderStrong) }} />
-            <TextWidget text={`${x.name}`} maxLines={1} truncate="END" style={{ fontSize: 13, fontFamily: "DMSans", color: h(x.done ? c.muted : c.onSurface) }} />
-            <TextWidget text={x.done ? "Done" : x.time} style={small} />
+          <FlexWidget key={x.id} style={{ flexDirection: "row", alignItems: "center", flexGap: 6, width: "match_parent" }}>
+            <FlexWidget clickAction="TOGGLE_HABIT" clickActionData={{ habitId: x.id }}
+              style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: h(x.done ? c.success : c.surfaceTertiary) }}>
+              <TextWidget text={x.done ? "✓" : ""} style={{ fontSize: 14, color: h(c.onSuccess) }} />
+            </FlexWidget>
+            <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: `habitbloom://habit/${x.id}` }} style={{ flex: 1, flexDirection: "row", alignItems: "center", flexGap: 6 }}>
+              <TextWidget text={`${x.name}`} maxLines={1} truncate="END" style={{ fontSize: 13, fontFamily: "DMSans", color: h(x.done ? c.muted : c.onSurface) }} />
+              <TextWidget text={x.done ? "Done" : x.time} style={small} />
+            </FlexWidget>
           </FlexWidget>
         ))}
         {data.habits.length > 3 && <TextWidget text={`+${data.habits.length - 3} more`} style={small} />}
