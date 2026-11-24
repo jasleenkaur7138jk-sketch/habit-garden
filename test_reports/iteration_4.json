@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend-only test at 390x844 of the Milestone Badges and onboarding plant picker, using the Expo web preview and seeded localStorage. Every requested flow passed. (1) The onboarding picker ('Choose your plant', 4 species cards, succulent selected by default) works. The chosen species (bonsai) was applied to all 3 suggestions added via onboarding-add-selected (Today featured card showed 'BONSAI · SEED') and saved as settings.favoriteSpecies. Choosing lavender and then 'Create my own habit' opened /habit/new with species-lavender selected. (2) insights-milestones shows 8 badges. With the default seed: first-sprout, seven-days, steady-roots and first-bloom show Earned (the title reads 'Milestones · 4 of 8'). Locked badges show perfect-day 0/1, thirty-days 15/30, botanist 1/4 and green-thumb 27/100, all matching the real records. (3) Badge toast: the first toggle gave 'New badge earned: First sprout'; finishing all of today's habits gave 'Perfect day'. Nothing was re-announced after reload. Undo removed perfect-day from badgesSeen, and re-toggling announced it again. (4) Starting from 6 dates, toggling today gave '7 days tended, Steady roots'; seeding 7 dates directly also earned seven-days. Going from 14 to 15 completions showed the bloom celebration plus the 'First full bloom' toast, and undoing set first-bloom back to 14/15. (5) Reset progress set all 8 badges back to locked (0/x) and emptied badgesSeen. Delete all returned to /onboarding, and the picker showed succulent as the default again. (6) Regression checks passed: Today toggle and undo (0→1→0 of 4), Garden seasons (Autumn north, Spring south), Insights reflection ('3 plants reached a new stage this week', '16 of 26 scheduled habits tended'), and dark theme including the badges. No page errors. No deprecated Expo packages were found.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Today / bloom celebration", "issues": ["The badge toast ('New badge earned: First full bloom') renders underneath the bloom-celebration Modal. On web it is dimmed behind the backdrop. On native the RN Modal will likely cover it completely, and it auto-hides after 3.2s, so the badge announcement is easy to miss. Consider queuing the badge toast until the celebration closes, or showing the badge inside the celebration card."]},
+      {"screen": "First load after upgrade / seeded data", "issues": ["An existing user with history (badgesSeen missing) gets one toast on first launch that lists every badge already earned ('New badge earned: First sprout, 7 days tended, Steady roots, First full bloom'). This is acceptable but noisy. You could silently mark badges that were already earned when badgesSeen is undefined."]}
+    ],
+    "react_native_issues": [
+      {"component": "accessibilityState.selected on Pressable (web)", "issue": "On web, onboarding-species-*, species-* and Chip pressables with accessibilityRole='button' and accessibilityState={{selected}} do not output aria-selected or aria-pressed, so screen readers on web do not announce the selected species. Minor, and native is unaffected. Reference: /app/frontend/app/onboarding.tsx:79, /app/frontend/src/components/ui.tsx:38"}
+    ]
+  },
+  "test_report_links": ["/app/tests/habitbloom_seed.js", "/app/tests/habitbloom_iter2_flows.md"],
+  "action_items": [
+    "Optional: delay the badge toast while bloom-celebration is visible, or put the badge into the celebration card, so it isn't hidden behind the Modal on native.",
+    "Optional: when settings.badgesSeen is undefined (upgrade from an older version), set it to the currently earned badges without showing a toast.",
+    "Optional (a11y web): add aria-selected/aria-pressed (or the accessibilityRole 'radio'/'checkbox' pattern) to the species pickers so the selected state is exposed on web."
+  ],
+  "critical_code_review_comments": [
+    "badges.ts derives every badge from the db, so undo, reset and delete-all stay accurate. Verified.",
+    "BadgeWatcher prunes un-earned ids and announces only new ones. The effect runs on [key, seen] and stops looping once state is unchanged. If updateSettings fails, no loop occurs (deps unchanged).",
+    "The perfect-day check only looks at dates that have at least one completion, which is correct, and paused habits are excluded through isScheduled.",
+    "Expo logs: the expo.err.log entry 'Failed to resolve plugin for module expo-sqlite' (19:39) is old. The current bundle builds and runs without errors."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only app)", "frontend": "100%"},
+  "seed_data_creation": "Only in the browser's localStorage (/app/tests/habitbloom_seed.js plus an inline single-habit seed hX 'TEST_X' with N daily completions and a preset badgesSeen). No server data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "System date is about Tue Nov 24 2026. Default seed badges: first-sprout, seven-days, steady-roots and first-bloom are earned; perfect-day 0/1, thirty-days 15/30, botanist 1/4, green-thumb 27/100. The first load of the default seed shows one toast listing those 4 badges because badgesSeen is missing. To test toasts on their own, pre-set badgesSeen in habitbloom_settings (double-encoded JSON). Single-habit seed: a daily habit hX with completions ago(1..N). N=6 then toggling today gives '7 days tended, Steady roots'. N=14 then toggling gives bloom-celebration plus 'First full bloom'. The species selected state is only visible through borderTopColor rgb(181,102,79); aria-selected is not output on web."
+}

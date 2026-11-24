@@ -38,11 +38,13 @@ export interface Settings {
   permissionAsked: boolean;
   reflectionDismissed: string | null;
   hemisphere: "north" | "south";
+  favoriteSpecies: Species;
+  badgesSeen: string[];
 }
 
 export const DB_VERSION = 1;
 export const emptyDb = (): Db => ({ version: DB_VERSION, habits: [], schedules: [], statusPeriods: [], completions: [], notificationRefs: [] });
-export const defaultSettings: Settings = { theme: "system", remindersEnabled: false, onboardingCompleted: false, permissionAsked: false, reflectionDismissed: null, hemisphere: "north" };
+export const defaultSettings: Settings = { theme: "system", remindersEnabled: false, onboardingCompleted: false, permissionAsked: false, reflectionDismissed: null, hemisphere: "north", favoriteSpecies: "succulent", badgesSeen: [] };
 
 // Versioned migrations: add a case per future schema bump so records survive app updates.
 export function migrate(raw: any): Db {

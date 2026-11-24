@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BadgeGrid, useBadges } from "@/src/components/badges";
 import { HabitRow } from "@/src/components/habit-row";
 import { Chip } from "@/src/components/ui";
 import { WeeklyReflection } from "@/src/components/weekly-reflection";
@@ -22,6 +23,7 @@ export default function InsightsScreen() {
   const [period, setPeriod] = useState<7 | 30>(7);
   const [month, setMonth] = useState(() => { const d = fromKey(today); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [selected, setSelected] = useState<string | null>(null);
+  const badges = useBadges();
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
 
   const start = addDays(today, -(period - 1));
@@ -81,6 +83,11 @@ export default function InsightsScreen() {
         </View>
 
         <WeeklyReflection idx={idx} end={addDays(today, -fromKey(today).getDay())} />
+
+        <View style={styles.card} testID="insights-milestones">
+          <Text style={styles.cardTitle}>Milestones · {badges.filter((b) => b.earned).length} of {badges.length}</Text>
+          <BadgeGrid badges={badges} />
+        </View>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>This week</Text>

@@ -6,9 +6,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Plant } from "@/src/components/plant";
 import { Button, Chip } from "@/src/components/ui";
-import { Category, Frequency, Species } from "@/src/data/model";
+import { Category, Frequency, Species, SPECIES } from "@/src/data/model";
 import { useApp } from "@/src/data/store";
-import { fonts, makeStyles, spacing } from "@/src/theme";
+import { fonts, makeStyles, radius, spacing } from "@/src/theme";
 
 const SLIDES: { title: string; body: string; species: Species; stage: number }[] = [
   { title: "Plant a small habit", body: "Pick something tiny and kind, like a glass of water or ten quiet minutes.", species: "succulent", stage: 0 },
@@ -35,15 +35,16 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [species, setSpecies] = useState<Species>("succulent");
   const onPicker = step >= SLIDES.length;
 
   const finish = async (create: boolean) => {
     if (busy) return;
     setBusy(true);
     for (const s of SUGGESTIONS.filter((x) => picked.includes(x.name))) {
-      await addHabit({ ...s, reminderEnabled: false, reminderTime: s.targetTime });
+      await addHabit({ ...s, plantSpecies: species, reminderEnabled: false, reminderTime: s.targetTime });
     }
-    const ok = await updateSettings({ onboardingCompleted: true });
+    const ok = await updateSettings({ onboardingCompleted: true, favoriteSpecies: species });
     setBusy(false);
     if (!ok) return;
     router.replace("/");
@@ -71,7 +72,18 @@ export default function Onboarding() {
         </Animated.View>
       ) : (
         <ScrollView contentContainerStyle={styles.picker} testID="onboarding-suggestions">
-          <Text style={styles.title}>Plant your first habit</Text>
+          <Text style={styles.title}>Choose your plant</Text>
+          <Text style={styles.body}>Which plant would you like to grow? You can pick a different one for any habit later.</Text>
+          <View style={styles.species}>
+            {SPECIES.map((s) => (
+              <Pressable key={s.key} testID={`onboarding-species-${s.key}`} accessibilityRole="button" accessibilityState={{ selected: species === s.key }}
+                accessibilityLabel={`Grow ${s.label}`} onPress={() => setSpecies(s.key)} style={[styles.speciesCard, species === s.key && styles.speciesOn]}>
+                <Plant species={s.key} stage={4} size={58} />
+                <Text style={styles.speciesText}>{s.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={[styles.title, { fontSize: 24, marginTop: spacing.md }]}>Plant your first habit</Text>
           <Text style={styles.body}>Choose any suggestions you&apos;d like, or create your own. Nothing is added unless you pick it.</Text>
           <View style={styles.wrap}>
             {SUGGESTIONS.map((s, i) => (
@@ -109,5 +121,9 @@ const useStyles = makeStyles((c) => ({
   dotOn: { width: 22, backgroundColor: c.brandPrimary },
   picker: { gap: spacing.lg, paddingVertical: spacing.xl },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, justifyContent: "center" },
+  species: { flexDirection: "row", gap: spacing.sm },
+  speciesCard: { flex: 1, alignItems: "center", paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: c.surfaceSecondary, borderWidth: 2, borderColor: "transparent" },
+  speciesOn: { borderColor: c.brandPrimary },
+  speciesText: { fontFamily: fonts.body, fontSize: 12, color: c.onSurface },
   footer: { gap: spacing.md },
 }));

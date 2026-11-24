@@ -30,6 +30,8 @@ An Android-first, offline-first gamified habit tracker (originally briefed for F
 - Reflection tweak: today's unfinished habits are excluded from the reflection totals; a shared Toggle switch that is clearer in dark mode
 - Share Bloom Card: a preview card plus share in habit detail (stage 4) and a share button in the celebration. Uses react-native-view-shot and expo-sharing, native only; on web it shows an honest note instead
 - Seasonal Garden: a drifting SVG backdrop for each season (blossoms, sun, leaves, snow) and a season pill on Garden; hemisphere setting in Settings
+- Milestone badges: 8 badges derived from records (First sprout, Perfect day, 7 days tended, Steady roots, First full bloom, 30 days tended, Botanist, Green thumb), a Milestones grid in Insights showing progress, and a gentle badge toast once per newly earned badge (settings.badgesSeen, pruned on undo/reset)
+- Plant choice in onboarding: pick a favourite species, applied to the chosen suggestions and used as the default for new habits (settings.favoriteSpecies)
 - Settings: theme, global reminders, permission status, reset progress versus delete all (typed confirmation), version
 
 ## Backlog

@@ -16,7 +16,7 @@ export function HabitRow({ ix, date }: { ix: HabitIdx; date: string }) {
   const { colors } = useTheme();
   const router = useRouter();
   const { today, toggleCompletion } = useApp();
-  const { celebrate } = useCelebration();
+  const { celebrate, dismiss: dismissCelebration } = useCelebration();
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -29,8 +29,9 @@ export function HabitRow({ ix, date }: { ix: HabitIdx; date: string }) {
     if (!reduced) scale.value = withSequence(withSpring(1.18, { damping: 6 }), withSpring(1));
     if (Platform.OS !== "web") Haptics.impactAsync(done ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
     const willBloom = !done && ix.done.size === 14;
+    if (willBloom) celebrate(h); // open first so badge toasts wait until it closes
     const ok = await toggleCompletion(h.id, date);
-    if (ok && willBloom) celebrate(h);
+    if (!ok && willBloom) dismissCelebration();
   };
 
   return (

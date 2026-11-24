@@ -9,7 +9,7 @@ import { Button } from "@/src/components/ui";
 import { Habit, speciesLabel, stageName } from "@/src/data/model";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
-const Ctx = createContext<{ celebrate: (h: Habit) => void }>({ celebrate: () => {} });
+const Ctx = createContext<{ celebrate: (h: Habit) => void; dismiss: () => void; isOpen: boolean }>({ celebrate: () => {}, dismiss: () => {}, isOpen: false });
 export const useCelebration = () => useContext(Ctx);
 
 export function CelebrationProvider({ children }: { children: React.ReactNode }) {
@@ -29,7 +29,7 @@ export function CelebrationProvider({ children }: { children: React.ReactNode })
   }, []);
 
   return (
-    <Ctx.Provider value={{ celebrate }}>
+    <Ctx.Provider value={{ celebrate, dismiss: () => setHabit(null), isOpen: !!habit }}>
       {children}
       <Modal visible={!!habit} transparent animationType="fade" onRequestClose={() => setHabit(null)} statusBarTranslucent>
         <Pressable style={styles.backdrop} onPress={() => armed && setHabit(null)} accessibilityLabel="Close celebration" />

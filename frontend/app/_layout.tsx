@@ -8,6 +8,7 @@ import { ActivityIndicator, LogBox, Platform, StyleSheet, Text, View } from "rea
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { BadgeWatcher } from "@/src/components/badges";
 import { CelebrationProvider } from "@/src/components/celebration";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { ReminderPermissionProvider } from "@/src/components/reminder-permission";
@@ -54,6 +55,7 @@ function Gate() {
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       {Platform.OS !== "web" && <NotificationRouter />}
+      <BadgeWatcher />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
