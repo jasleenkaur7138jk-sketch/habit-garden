@@ -23,17 +23,18 @@ function Body({ data, c, rows }: { data: WidgetData | null; c: ThemeColors; rows
     );
   }
   const f = data.featured;
+  const allDone = data.scheduled > 0 && data.completed === data.scheduled;
   return (
     <FlexWidget clickAction="OPEN_APP" style={{ height: "match_parent", width: "match_parent", backgroundColor: h(c.surface), borderRadius: 20, padding: 12, flexDirection: "row", flexGap: 10 }}>
       {f && (
-        <FlexWidget style={{ width: 76, alignItems: "center", backgroundColor: h(c.surfaceTertiary), borderRadius: 14, padding: 6 }}>
-          <SvgWidget svg={plantSvg(f.species, f.stage, f.drooping, c)} style={{ width: 60, height: 72 }} />
-          <TextWidget text={f.label} maxLines={2} style={{ fontSize: 10, fontFamily: "DMSans", color: h(c.onSurfaceSecondary), textAlign: "center" }} />
+        <FlexWidget style={{ width: 76, alignItems: "center", backgroundColor: h(allDone ? c.brandTertiary : c.surfaceTertiary), borderRadius: 14, padding: 6 }}>
+          <SvgWidget svg={plantSvg(f.species, f.stage, f.drooping && !allDone, c, allDone)} style={{ width: 60, height: 72 }} />
+          <TextWidget text={allDone ? "Sparkling today" : f.label} maxLines={2} style={{ fontSize: 10, fontFamily: "DMSans", color: h(allDone ? c.onBrandTertiary : c.onSurfaceSecondary), textAlign: "center" }} />
         </FlexWidget>
       )}
       <FlexWidget style={{ flex: 1, flexGap: 4 }}>
         <TextWidget text={data.scheduled ? `${data.completed} of ${data.scheduled} tended today` : "A rest day for your garden"} style={heading} />
-        {data.scheduled > 0 && data.completed === data.scheduled && <TextWidget text="All tended for today." style={{ ...small, color: h(c.success) }} />}
+        {allDone && <TextWidget text="All tended for today." style={{ ...small, color: h(c.success) }} />}
         {data.habits.slice(0, rows).map((x) => (
           <FlexWidget key={x.id} style={{ flexDirection: "row", alignItems: "center", flexGap: 12, width: "match_parent" }}>
             <FlexWidget clickAction="TOGGLE_HABIT" clickActionData={{ habitId: x.id }}

@@ -5,7 +5,7 @@ import type { ThemeColors } from "@/src/theme";
 const leaf = (x: number, y: number, a: number, l: number, fill: string, w = 0.35) =>
   `<path d="M0 0 Q${l / 2} ${-l * w} ${l} 0 Q${l / 2} ${l * w} 0 0" fill="${fill}" transform="translate(${x} ${y}) rotate(${a})"/>`;
 
-export function plantSvg(species: Species, stage: number, drooping: boolean, c: ThemeColors): string {
+export function plantSvg(species: Species, stage: number, drooping: boolean, c: ThemeColors, sparkle = false): string {
   const lf = drooping ? c.sage : c.leaf;
   const ld = drooping ? c.muted : c.leafDark;
   const st = drooping ? c.sage : c.stem;
@@ -45,7 +45,14 @@ export function plantSvg(species: Species, stage: number, drooping: boolean, c: 
   }
   const tilt = drooping && stage > 0 ? ` transform="rotate(12 50 84)"` : "";
   const seed = stage === 0 ? `<ellipse cx="50" cy="81" rx="4" ry="2.6" fill="${c.soil}" stroke="${c.accentYellow}" stroke-width="0.8"/>` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="100" height="120"><g${tilt}>${body}</g>` +
+  // "All tended" sparkle: a soft glow behind the plant plus four-point stars around it.
+  const star = (x: number, y: number, r: number, fill: string) =>
+    `<path d="M${x} ${y - r} Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y} Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r} Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y} Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r} Z" fill="${fill}"/>`;
+  const glow = sparkle ? `<circle cx="50" cy="56" r="40" fill="${c.accentYellow}" opacity="0.18"/><circle cx="50" cy="56" r="28" fill="${c.accentYellow}" opacity="0.14"/>` : "";
+  const stars = sparkle
+    ? star(16, 22, 7, c.accentYellow) + star(84, 16, 6, c.accentYellow) + star(88, 58, 4.5, c.accentPink) + star(12, 64, 4, c.accentLavender) + star(70, 30, 3, c.accentPink) + star(28, 40, 2.6, c.accentYellow)
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="100" height="120">${glow}<g${tilt}>${body}</g>` +
     `<path d="M29 89 L71 89 L66 116 L34 116 Z" fill="${c.potClay}"/><rect x="25" y="82" width="50" height="9" rx="3" fill="${c.potClay}"/>` +
-    `<ellipse cx="50" cy="83" rx="23" ry="2.5" fill="${c.soil}"/>${seed}</svg>`;
+    `<ellipse cx="50" cy="83" rx="23" ry="2.5" fill="${c.soil}"/>${seed}${stars}</svg>`;
 }
