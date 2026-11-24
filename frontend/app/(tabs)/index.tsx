@@ -41,7 +41,7 @@ export default function TodayScreen() {
   const fStats = featured ? habitStats(featured, today) : null;
   const anyDroop = active.some((ix) => habitStats(ix, today).drooping);
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${settings.userName ? `, ${settings.userName}!` : ""}`;
   const message = scheduled.length && completed === scheduled.length ? "All tended for today." : anyDroop && !fStats?.drooping ? "A missed day does not erase your growth." : "Every small action takes root.";
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const isFuture = selected > today;
@@ -52,7 +52,7 @@ export default function TodayScreen() {
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.headRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.greet}>{greeting}</Text>
+            <Text testID="today-greeting" style={styles.greet} numberOfLines={2}>{greeting}</Text>
             <Text testID="today-selected-date" style={styles.date}>{selected === today ? "Today, " : ""}{formatLong(selected)}</Text>
           </View>
           <View testID="today-xp" style={styles.xp} accessibilityLabel={`${db.completions.length * 10} XP`}>

@@ -1,0 +1,19 @@
+{
+  "summary": "Web regression at 390x844 with the new entry /app/frontend/index.ts (expo-router/entry + no-op registerWidget on web). The app boots with 0 console errors and 0 page errors; the only warnings are expo-notifications push-token warnings, which are expected on web. Everything requested passed. Onboarding: skip goes to the picker, the species pick highlights, and adding 1-2 suggestions lands on '/'. Today: toggle gives 1 of 1 tended and 10 XP with the toast 'First sprout, Perfect day'; tapping again undoes it (0 of 2, 0 XP). Habit create: an empty name gives 'Please give your habit a name.'; TEST_Stretch with bonsai is saved. Detail: stats load, and Pause gives status Paused with its toast. Garden filters: Active(2)/Paused(1)/Archived(0) show the right cards and the empty state. Insights: Milestones 2 of 8 with correct progress; badge showcase opens and closes. Settings: nudges is ON and disabled by default, with the hint 'Turn on habit reminders to receive these'. Tapping it while disabled has no effect. Reminders ON opens reminder-permission-sheet 'Not available in the preview', and 'Not now' leaves reminders off. Theme dark and hemisphere south persist after reload. Export downloads habitbloom-backup-2026-11-24.json (app=HabitBloom, 1 habit, settings theme dark/south) with the toast. With remindersEnabled seeded true, nudges is enabled with its normal subtitle. Toggling it off persists after reload. Turning reminders off shows 'Reminders off. Scheduled reminders cancelled.' and disables nudges while keeping its value, and that state also persists after reload.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [{"screen": "Settings", "issues": ["Minor/optional: a disabled ON nudges switch looks almost the same as an enabled ON one in light theme. Only the subtitle signals that it is disabled. Consider dimming the row or switch (e.g. opacity 0.5)."]}],
+    "react_native_issues": []
+  },
+  "test_report_links": [],
+  "action_items": ["None blocking. Optional: dim the disabled nudges switch or row."],
+  "critical_code_review_comments": ["Skipped per request (done earlier). /var/log/supervisor/expo.err.log has stale 'PluginError ... expo-sqlite' lines from an old config. app.json and package.json no longer reference expo-sqlite, and current Web bundles of index.ts succeed."],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "seed_data_creation": "Only browser localStorage in isolated Playwright contexts (TEST_Stretch habit, suggestion habits). No server data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Storage values in localStorage are JSON-encoded strings (double-encoded). To seed, use localStorage.setItem('habitbloom_settings', JSON.stringify(JSON.stringify(obj))), or the app shows storage-error. Keys are habitbloom_db and habitbloom_settings. Switch state: query the input inside [data-testid=settings-*-switch] (.checked/.disabled). Undo on Today means tapping habit-toggle-<id> again; there is no Undo button in the toast."
+}

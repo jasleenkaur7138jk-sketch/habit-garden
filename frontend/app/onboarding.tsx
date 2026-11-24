@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,7 +10,7 @@ import { Button, Chip, ConfirmSheet } from "@/src/components/ui";
 import { BackupFile, pickBackup } from "@/src/data/backup";
 import { Category, Frequency, Species, SPECIES } from "@/src/data/model";
 import { useApp } from "@/src/data/store";
-import { fonts, makeStyles, radius, spacing } from "@/src/theme";
+import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
 const SLIDES: { title: string; body: string; species: Species; stage: number }[] = [
   { title: "Plant a small habit", body: "Pick something tiny and kind, like a glass of water or ten quiet minutes.", species: "succulent", stage: 0 },
@@ -39,6 +40,8 @@ export default function Onboarding() {
   const [species, setSpecies] = useState<Species>("succulent");
   const [pending, setPending] = useState<BackupFile | null>(null);
   const [pickError, setPickError] = useState(false);
+  const [name, setName] = useState("");
+  const { colors } = useTheme();
   const onPicker = step >= SLIDES.length;
 
   const doPick = async () => {
@@ -65,7 +68,7 @@ export default function Onboarding() {
     for (const s of SUGGESTIONS.filter((x) => picked.includes(x.name))) {
       await addHabit({ ...s, plantSpecies: species, reminderEnabled: false, reminderTime: s.targetTime });
     }
-    const ok = await updateSettings({ onboardingCompleted: true, favoriteSpecies: species });
+    const ok = await updateSettings({ onboardingCompleted: true, favoriteSpecies: species, userName: name.trim().replace(/\s+/g, " ").slice(0, 40) });
     setBusy(false);
     if (!ok) return;
     router.replace("/");
@@ -92,8 +95,11 @@ export default function Onboarding() {
           </View>
         </Animated.View>
       ) : (
-        <ScrollView contentContainerStyle={styles.picker} testID="onboarding-suggestions">
-          <Text style={styles.title}>Choose your plant</Text>
+        <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.picker} testID="onboarding-suggestions">
+          <Text style={styles.title}>What should we call you?</Text>
+          <TextInput testID="onboarding-name-input" value={name} onChangeText={setName} placeholder="Your first name (optional)" placeholderTextColor={colors.muted}
+            maxLength={40} autoCapitalize="words" returnKeyType="done" accessibilityLabel="Your name" style={styles.nameInput} />
+          <Text style={[styles.title, { fontSize: 24, marginTop: spacing.sm }]}>Choose your plant</Text>
           <Text style={styles.body}>Which plant would you like to grow? You can pick a different one for any habit later.</Text>
           <View style={styles.species}>
             {SPECIES.map((s) => (
@@ -112,7 +118,7 @@ export default function Onboarding() {
                 onPress={() => setPicked((p) => (p.includes(s.name) ? p.filter((x) => x !== s.name) : [...p, s.name]))} />
             ))}
           </View>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
       <View style={styles.footer}>
         {!onPicker ? (
@@ -150,6 +156,7 @@ const useStyles = makeStyles((c) => ({
   picker: { gap: spacing.lg, paddingVertical: spacing.xl },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, justifyContent: "center" },
   species: { flexDirection: "row", gap: spacing.sm },
+  nameInput: { minHeight: 52, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, paddingHorizontal: spacing.lg, fontFamily: fonts.body, fontSize: 16, color: c.onSurface, backgroundColor: c.surfaceSecondary },
   speciesCard: { flex: 1, alignItems: "center", paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: c.surfaceSecondary, borderWidth: 2, borderColor: "transparent" },
   speciesOn: { borderColor: c.brandPrimary },
   speciesText: { fontFamily: fonts.body, fontSize: 12, color: c.onSurface },

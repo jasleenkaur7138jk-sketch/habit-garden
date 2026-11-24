@@ -3,7 +3,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
-import type { Habit, NotificationRef } from "./model";
+import { speciesLabel, type Habit, type NotificationRef } from "./model";
 
 export const remindersSupported = Platform.OS !== "web";
 const CHANNEL = "habit-reminders";
@@ -36,9 +36,11 @@ async function ensureChannel() {
   });
 }
 
+export interface Nudge { date: string; habit: Habit }
+
 // Cancels every scheduled reminder and reschedules from current records.
 // Deterministic identifiers + full resync prevent duplicates.
-export async function syncReminders(habits: Habit[], globalEnabled: boolean): Promise<NotificationRef[]> {
+export async function syncReminders(habits: Habit[], globalEnabled: boolean, nudges: Nudge[] = []): Promise<NotificationRef[]> {
   if (!remindersSupported) return [];
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -77,6 +79,26 @@ export async function syncReminders(habits: Habit[], globalEnabled: boolean): Pr
         );
       }
       refs.push({ habitId: h.id, notificationIds: ids });
+    }
+    // Missed-day nudges: one encouraging note per morning, grouped across habits, never in the past.
+    const byDate = new Map<string, Habit[]>();
+    for (const n of nudges) byDate.set(n.date, [...(byDate.get(n.date) ?? []), n.habit]);
+    for (const [date, hs] of byDate) {
+      const [y, m, d] = date.split("-").map(Number);
+      const when = new Date(y, m - 1, d, 9, 0, 0);
+      if (when.getTime() <= Date.now()) continue;
+      const one = hs.length === 1 ? hs[0] : null;
+      await Notifications.scheduleNotificationAsync({
+        identifier: `hb-nudge-${date}`,
+        content: {
+          title: one ? `Your ${speciesLabel(one.plantSpecies).toLowerCase()} needs your help` : `${hs.length} plants need your help`,
+          body: one
+            ? `“${one.name}” was missed yesterday and its plant is drooping. Keep going, you can do this! One small step today perks it right back up.`
+            : `A few habits were missed yesterday and their plants are drooping. Keep going, you can do this! One small step today perks them right back up.`,
+          data: one ? { habitId: one.id } : {},
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: CHANNEL },
+      });
     }
     return refs;
   } catch (e) {

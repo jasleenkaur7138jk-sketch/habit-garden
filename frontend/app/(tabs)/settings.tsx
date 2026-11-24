@@ -1,8 +1,8 @@
 import Feather from "@react-native-vector-icons/feather";
 import Constants from "expo-constants";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useReminderPermission } from "@/src/components/reminder-permission";
@@ -26,6 +26,12 @@ export default function SettingsScreen() {
   const [sheet, setSheet] = useState<"reset" | "delete" | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<BackupFile | null>(null);
+  const [nameDraft, setNameDraft] = useState(settings.userName);
+  useEffect(() => setNameDraft(settings.userName), [settings.userName]);
+  const saveName = () => {
+    const clean = nameDraft.trim().replace(/\s+/g, " ").slice(0, 40);
+    if (clean !== settings.userName) updateSettings({ userName: clean });
+  };
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
 
   const doExport = async () => {
@@ -76,7 +82,14 @@ export default function SettingsScreen() {
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
         <Text style={styles.title}>Settings</Text>
       </View>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomChrome + spacing.xl }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: bottomChrome + spacing.xl }]}>
+        <Text style={styles.section}>About you</Text>
+        <View style={styles.card}>
+          <TextInput testID="settings-name-input" value={nameDraft} onChangeText={setNameDraft} placeholder="Your first name" placeholderTextColor={colors.muted}
+            maxLength={40} autoCapitalize="words" returnKeyType="done" accessibilityLabel="Your name" style={styles.nameInput}
+            onEndEditing={saveName} onSubmitEditing={saveName} onBlur={saveName} />
+        </View>
+
         <Text style={styles.section}>Appearance</Text>
         <View style={styles.card}>
           <View style={styles.chips}>
@@ -99,6 +112,10 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <Row testID="settings-reminders-row" icon="bell" title="Habit reminders" sub="Local notifications at each habit's reminder time"
             right={<Toggle testID="settings-reminders-switch" accessibilityLabel="Enable habit reminders" value={settings.remindersEnabled} onValueChange={toggleReminders} />} />
+          <Row testID="settings-nudges-row" icon="heart" title="Missed-day nudges"
+            sub={settings.remindersEnabled ? "A kind note the morning after a missed day, so your plant can bounce back" : "Turn on habit reminders to receive these"}
+            right={<Toggle testID="settings-nudges-switch" accessibilityLabel="Missed-day nudges" value={settings.nudgesEnabled} disabled={!settings.remindersEnabled}
+              onValueChange={(v) => updateSettings({ nudgesEnabled: v })} />} />
           <Row testID="settings-permission-row" icon="shield" title="Notification permission" sub={permLabel}
             onPress={perm?.status === "denied" ? () => Linking.openSettings() : undefined}
             right={perm?.status === "denied" ? <Text style={styles.link}>Open Settings</Text> : null} />
@@ -143,6 +160,7 @@ const useStyles = makeStyles((c) => ({
   content: { padding: spacing.lg, gap: spacing.sm },
   section: { fontFamily: fonts.body, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.8, marginTop: spacing.md },
   card: { backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.sm },
+  nameInput: { minHeight: 52, borderRadius: radius.md, paddingHorizontal: spacing.md, fontFamily: fonts.body, fontSize: 16, color: c.onSurface, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
   chips: { flexDirection: "row", gap: spacing.sm, padding: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, minHeight: 56 },
   iconBox: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: c.brandTertiary, alignItems: "center", justifyContent: "center" },

@@ -50,7 +50,7 @@ export function Toggle({ value, onValueChange, testID, accessibilityLabel, disab
   const offThumb = scheme === "dark" ? colors.onSurface : colors.surface;
   const offTrack = scheme === "dark" ? colors.muted : colors.borderStrong;
   return (
-    <Switch testID={testID} accessibilityLabel={accessibilityLabel} value={value} onValueChange={onValueChange} disabled={disabled}
+    <Switch testID={testID} accessibilityLabel={accessibilityLabel} value={value} onValueChange={onValueChange} disabled={disabled} style={disabled ? { opacity: 0.4 } : undefined}
       trackColor={{ true: colors.leaf, false: offTrack }} thumbColor={value ? colors.surface : offThumb} ios_backgroundColor={offTrack} />
   );
 }

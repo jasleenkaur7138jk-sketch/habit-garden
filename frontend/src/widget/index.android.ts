@@ -1,0 +1,38 @@
+import { TurboModuleRegistry } from "react-native";
+
+export const WIDGET_NAME = "TodayGarden";
+
+// The widget's native module only exists in a real Android build (not Expo Go), and importing the
+// library without it crashes, so everything is loaded lazily behind this check.
+const available = () => {
+  try {
+    return !!TurboModuleRegistry.get("AndroidWidget");
+  } catch {
+    return false;
+  }
+};
+
+export function registerWidget() {
+  if (!available()) return;
+  const { registerWidgetTaskHandler } = require("react-native-android-widget");
+  const { loadWidgetData } = require("./data");
+  const { TodayWidget } = require("./today-widget");
+  registerWidgetTaskHandler(async ({ widgetAction, renderWidget }: { widgetAction: string; renderWidget: (w: unknown) => void }) => {
+    if (widgetAction === "WIDGET_DELETED") return;
+    renderWidget(TodayWidget({ data: await loadWidgetData() }));
+  });
+}
+
+// Called by the app whenever records change so the home-screen widget stays in sync.
+export async function updateWidget() {
+  if (!available()) return;
+  try {
+    const { requestWidgetUpdate } = require("react-native-android-widget");
+    const { loadWidgetData } = require("./data");
+    const { TodayWidget } = require("./today-widget");
+    const data = await loadWidgetData();
+    await requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: () => TodayWidget({ data }) });
+  } catch {
+    // no widget placed yet — nothing to update
+  }
+}

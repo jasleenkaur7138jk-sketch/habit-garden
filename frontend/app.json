@@ -52,7 +52,29 @@
           "color": "#6B8E55"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./assets/fonts/Fraunces.ttf",
+            "./assets/fonts/DMSans.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "TodayGarden",
+              "label": "HabitBloom Today",
+              "description": "Today's habits and your featured plant",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

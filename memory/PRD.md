@@ -35,6 +35,9 @@ An Android-first, offline-first gamified habit tracker (originally briefed for F
 - Quiet badge upgrade: settings.badgesInitialized; on the first run (new install, update or restore) existing badges are marked seen without any toast
 - Badge showcase: tapping a badge opens a modal with the earned date, replayed from records with a binary search (badgeEarnedDate), plus share as an image (native) or progress shown for locked badges
 - Garden backup: Settings > Back up garden (JSON file through the share sheet on native, a download on web) and Restore from backup (document picker, validation through migrate, a confirm sheet, replaces all data, reminders off). Restore is also offered on the onboarding picker
+- Missed-day nudges (settings.nudgesEnabled, default on, needs global reminders): one DATE-trigger local notification at 9 AM the morning after each habit's next pending scheduled day, grouped per morning. Completing that day cancels it through a serialized resync on every db/today change. The wording is encouraging and the plant is "drooping", never dying
+- Android home-screen widget (react-native-android-widget, "TodayGarden" 4x2): today's habits with done state, the count, and the featured plant as an SVG string. Tapping a habit opens habitbloom://habit/{id}. Updated on every data change plus every 30 minutes. The entry is now /app/frontend/index.ts (expo-router/entry + lazy widget registration, guarded so Expo Go and iOS don't crash). Needs a native Android build
+- User name: an optional "What should we call you?" field on the onboarding picker and an editable "About you" field in Settings (settings.userName, trimmed, 40 characters max, included in backups). Today greets "Good afternoon, Name!"
 - Settings: theme, global reminders, permission status, reset progress versus delete all (typed confirmation), version
 
 ## Backlog

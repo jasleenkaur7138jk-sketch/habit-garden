@@ -9,7 +9,8 @@ import { addDays, todayKey } from "./dates";
 import {
   buildIndex, Category, Db, defaultSettings, emptyDb, Frequency, freqOn, Habit, HabitIdx, isScheduled, migrate, newId, Settings, Species, Status,
 } from "./model";
-import { syncReminders } from "./reminders";
+import { Nudge, syncReminders } from "./reminders";
+import { updateWidget } from "@/src/widget";
 
 const DB_KEY = "habitbloom_db";
 const SETTINGS_KEY = "habitbloom_settings";
@@ -88,11 +89,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const locks = useRef(new Set<string>());
 
-  const resync = useCallback(async (d: Db, s: Settings) => {
-    const t = todayKey();
-    const habits = buildIndex(d).map((ix) => ({ ...ix.habit, frequency: freqOn(ix, t) }));
-    await syncReminders(habits, s.remindersEnabled);
+  const syncQueue = useRef<Promise<unknown>>(Promise.resolve());
+
+  // Serialized so overlapping runs can't leave stale notifications behind.
+  const resync = useCallback((d: Db, s: Settings) => {
+    syncQueue.current = syncQueue.current.then(async () => {
+      const t = todayKey();
+      const idxs = buildIndex(d);
+      const habits = idxs.map((ix) => ({ ...ix.habit, frequency: freqOn(ix, t) }));
+      // One gentle nudge per habit: the morning after its next pending scheduled day.
+      // Completing that day re-runs this sync and cancels the nudge.
+      const nudges: Nudge[] = [];
+      if (s.nudgesEnabled) {
+        for (const ix of idxs) {
+          if (ix.habit.currentStatus !== "active") continue;
+          let k = isScheduled(ix, t) && !ix.done.has(t) ? t : null;
+          for (let i = 1; !k && i <= 7; i++) if (isScheduled(ix, addDays(t, i))) k = addDays(t, i);
+          if (k) nudges.push({ date: addDays(k, 1), habit: ix.habit });
+        }
+      }
+      await syncReminders(habits, s.remindersEnabled, nudges);
+      await updateWidget();
+    }).catch(() => {});
+    return syncQueue.current;
   }, []);
+
+  useEffect(() => {
+    if (status === "ready") resync(db, settingsRef.current);
+  }, [db, today, status, resync]);
 
   const load = useCallback(async () => {
     statusRef.current = "loading";
@@ -109,20 +133,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       applyTheme(s);
       statusRef.current = "ready";
       setStatusState("ready");
-      resync(loaded, s);
     } catch {
       // Never overwrite unreadable records: stay in error state and offer retry.
       statusRef.current = "error";
       setStatusState("error");
     }
-  }, [resync]);
+  }, []);
 
   useEffect(() => {
     load();
   }, [load]);
 
   const mutate = useCallback(
-    (fn: (d: Db) => Db, sync = false) => {
+    (fn: (d: Db) => Db, _sync = false) => {
       const run = queue.current.then(async () => {
         if (statusRef.current !== "ready") return false;
         const next = fn(dbRef.current);
@@ -133,14 +156,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return false;
         }
         dbRef.current = next;
-        setDb(next);
-        if (sync) resync(next, settingsRef.current);
+        setDb(next); // the [db] effect re-syncs reminders, nudges and the widget
         return true;
       });
       queue.current = run.catch(() => false);
       return run;
     },
-    [resync, toast],
+    [toast],
   );
 
   const addHabit = useCallback(
@@ -245,7 +267,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       settingsRef.current = next;
       setSettings(next);
       applyTheme(next);
-      if (patch.remindersEnabled !== undefined) resync(dbRef.current, next);
+      if (patch.remindersEnabled !== undefined || patch.nudgesEnabled !== undefined) resync(dbRef.current, next);
       return true;
     },
     [resync, toast],
