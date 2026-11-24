@@ -1,0 +1,165 @@
+{
+  "app_name": "HabitBloom",
+  "personality": "8 Hand-Drawn / Journal (with 3 Editorial typography structure)",
+  "personality_one_liner": "A peaceful digital greenhouse and botanical journal that turns personal growth into a tangible, calming garden.",
+  "color": {
+    "light": {
+      "surface": "#FDFBF7",
+      "onSurface": "#2C3D2B",
+      "surfaceSecondary": "#F4F1EA",
+      "onSurfaceSecondary": "#3A4F39",
+      "surfaceTertiary": "#EAE5D9",
+      "onSurfaceTertiary": "#486047",
+      "surfaceInverse": "#2C3D2B",
+      "onSurfaceInverse": "#FDFBF7",
+      "muted": "#7A8A79",
+      "brand": "#A3B19B",
+      "onBrand": "#2C3D2B",
+      "brandPrimary": "#C87965",
+      "onBrandPrimary": "#FDFBF7",
+      "brandSecondary": "#D2A3A9",
+      "onBrandSecondary": "#4A2A2E",
+      "brandTertiary": "#B0A8B9",
+      "onBrandTertiary": "#31273B",
+      "success": "#879C7B",
+      "onSuccess": "#1E2B1E",
+      "warning": "#D4B982",
+      "onWarning": "#45371A",
+      "error": "#B35C5C",
+      "onError": "#FDFBF7",
+      "info": "#A1B2BA",
+      "onInfo": "#223038",
+      "border": "#E5DFD1",
+      "borderStrong": "#C2B9A6",
+      "divider": "#EEE9DE",
+      "accentLavender": "#B0A8B9",
+      "accentPink": "#D2A3A9",
+      "accentYellow": "#D4B982",
+      "sage": "#A3B19B",
+      "soil": "#5C493B",
+      "potClay": "#C87965",
+      "leaf": "#6B8E55",
+      "leafDark": "#3A5728",
+      "stem": "#86A56E"
+    },
+    "dark": {
+      "surface": "#1E261E",
+      "onSurface": "#E8EAE6",
+      "surfaceSecondary": "#273227",
+      "onSurfaceSecondary": "#D1D5CE",
+      "surfaceTertiary": "#303D30",
+      "onSurfaceTertiary": "#BAC0B8",
+      "surfaceInverse": "#FDFBF7",
+      "onSurfaceInverse": "#2C3D2B",
+      "muted": "#8E9B8D",
+      "brand": "#6B7F62",
+      "onBrand": "#FDFBF7",
+      "brandPrimary": "#B36552",
+      "onBrandPrimary": "#FDFBF7",
+      "brandSecondary": "#A6757A",
+      "onBrandSecondary": "#FDFBF7",
+      "brandTertiary": "#807889",
+      "onBrandTertiary": "#FDFBF7",
+      "success": "#65785B",
+      "onSuccess": "#E6EBE4",
+      "warning": "#B89C61",
+      "onWarning": "#36290D",
+      "error": "#9C4545",
+      "onError": "#FDFBF7",
+      "info": "#687D87",
+      "onInfo": "#FDFBF7",
+      "border": "#3D4C3D",
+      "borderStrong": "#546354",
+      "divider": "#354235",
+      "accentLavender": "#807889",
+      "accentPink": "#A6757A",
+      "accentYellow": "#B89C61",
+      "sage": "#6B7F62",
+      "soil": "#403024",
+      "potClay": "#B36552",
+      "leaf": "#567542",
+      "leafDark": "#2E451F",
+      "stem": "#6E8A57"
+    }
+  },
+  "typography": {
+    "displayFontFamily": "Fraunces",
+    "textFontFamily": "DM Sans",
+    "scale": { "sm": 12, "base": 14, "lg": 16, "xl": 20, "2xl": 24 }
+  },
+  "spacing": { "rule": "Handle spacing correctly dont have extra spaces where its not required, handle padding and margin corectly and subtle for buttons and components", "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "2xl": 32, "3xl": 48 },
+  "radius_tokens": { "sm": 6, "md": 12, "lg": 20, "pill": 999 },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "Feather",
+  "glassmorphism": {
+    "enabled": "false",
+    "do's": ["Use matte, opaque surfaces to mimic paper and natural materials"],
+    "dont's": ["Do not use blur or glassmorphism, it conflicts with the organic Hand-drawn/Journal aesthetic"]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Onboarding",
+      "purpose": "Introduce the journal concept gently with watercolor plant visuals.",
+      "states": { "loading": "subtle fade in", "empty": "n/a", "error": "n/a" },
+      "layout": "Full-bleed botanical scenes with bottom cards containing Fraunces headings, DM Sans descriptions, and a terracotta pill-shaped continue CTA."
+    },
+    {
+      "name": "Today",
+      "purpose": "A calm daily checklist focused on the featured growing habit plant.",
+      "states": { "loading": "Centered spinner", "empty": "Line art vase illustration: 'Your garden is resting. Plant a new habit today.'", "error": "Text + Retry button" },
+      "layout": "Header greeting with date strip. Large featured plant hero section (uses custom colors/shapes, not emojis). Below: vertical list of rounded cards (surfaceSecondary) for each habit. Check toggle triggers a soft fill and bounce. Primary CTA 'Log New Habit' at bottom."
+    },
+    {
+      "name": "Garden",
+      "purpose": "A shelf or grid displaying the user's current and past plants.",
+      "states": { "loading": "Skeleton grid", "empty": "Line art of empty shelf: 'Time to sow some seeds.'", "error": "Text + Retry button" },
+      "layout": "Top segmented control (Active/Paused/Archived). 2-column grid of plants using surfaceSecondary cards. Each card displays the plant stage, habit name, and streak icons."
+    },
+    {
+      "name": "Insights",
+      "purpose": "Visualize growth streaks and statistics.",
+      "states": { "loading": "Skeleton bars", "empty": "Illustration of a seedling: 'Keep watering your habits to see data grow.'", "error": "Text + Retry button" },
+      "layout": "Weekly bar chart at top. Below: Calendar heatmap (uses varying shades of sage/leaf colors) with a legend. Bottom: per-habit detailed stats in surfaceSecondary rows."
+    },
+    {
+      "name": "HabitForm",
+      "purpose": "Create or edit a habit with a clean, single-column input flow.",
+      "states": { "loading": "Subtle overlay", "empty": "n/a", "error": "Inline text below input" },
+      "layout": "Form inside KeyboardAvoidingView. Labels above inputs. Select plant species (succulent, sunflower, bonsai, lavender) via visual cards. Submit button pinned to bottom."
+    },
+    {
+      "name": "Settings",
+      "purpose": "Manage app preferences and data.",
+      "states": { "loading": "n/a", "empty": "n/a", "error": "n/a" },
+      "layout": "List of surfaceSecondary rows with Feather icons in tinted containers (brandTertiary rounded squares). Theme toggle, reminders, data options, and version."
+    }
+  ],
+  "images": {
+    "onboarding_1": { "url": "https://images.pexels.com/photos/4063501/pexels-photo-4063501.jpeg", "dark": "https://images.pexels.com/photos/4063501/pexels-photo-4063501.jpeg", "alt": "Watercolor succulent in a hanging pot" },
+    "onboarding_2": { "url": "https://images.pexels.com/photos/24252222/pexels-photo-24252222.jpeg", "dark": "https://images.pexels.com/photos/24252222/pexels-photo-24252222.jpeg", "alt": "Elegant floral minimalist artwork" },
+    "empty_state_garden": { "url": "https://images.pexels.com/photos/7970096/pexels-photo-7970096.jpeg", "dark": "https://images.pexels.com/photos/7970096/pexels-photo-7970096.jpeg", "alt": "Minimalist vase line art" },
+    "hero_greenhouse_bg": { "url": "https://images.pexels.com/photos/36720795/pexels-photo-36720795.jpeg", "dark": "https://images.pexels.com/photos/36720795/pexels-photo-36720795.jpeg", "alt": "Serene morning mist over greenhouse" }
+  },
+  "instructions_to_main_agent": [
+    "No emojis for plants. Use SVGs or custom rendering with the provided custom colors (sage, potClay, soil, leaf, stem, etc.) to depict the 5 growth stages.",
+    "Follow WCAG AAA-like readability on primary text. Enforce 44x44pt minimum touch targets (48dp requested).",
+    "App uses '8 Hand-Drawn / Journal' personality rules: rounded components, large whitespace padding, organic layout. NO glassmorphism, use solid surfaces.",
+    "Implement the 3-stop gradient scrim (transparent -> 20% surfaceInverse -> 70% surfaceInverse) if text is ever overlaid on images (e.g., onboarding screens).",
+    "Weight caps: Font weights MUST be 400 or 500 max. Never bold or 600+. Use font size changes for hierarchy.",
+    "Apply iOS-native bottom padding for the sticky primary CTAs over scrolling content (use absolute positioning + bottom inset).",
+    "Render the Calendar Heatmap using tones of 'leaf' and 'sage' for intensity, rather than generic github green."
+  ]
+}

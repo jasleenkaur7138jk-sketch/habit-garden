@@ -1,0 +1,31 @@
+# HabitBloom — PRD
+
+## Original problem
+An Android-first, offline-first gamified habit tracker (originally briefed for FlutterFlow, built here with Expo / React Native). Each habit grows a virtual plant (seed → sprout → growing → budding → bloom at 0/1/4/8/15 completions). Includes Today, Garden, Insights and Settings tabs, onboarding, habit create/edit/detail, local reminders, and light/dark themes. There is no account, no cloud and no payments.
+
+## User choices
+- Storage on the device only, offline-first
+- Real OS local notifications (expo-notifications)
+- Custom plant illustrations (SVG, distinct for each species and stage)
+- Theme follows the system, with a manual light/dark override that is saved
+
+## Architecture
+- Frontend only. There is no backend use; the FastAPI template is left untouched.
+- `src/data/model.ts`: types, a relational-style schema (Habit, HabitSchedule, HabitStatusPeriod, HabitCompletion, NotificationRef, Settings), migrations (DB_VERSION), and derived logic (scheduling, streaks, growth, droop, range stats).
+- `src/data/store.tsx`: an AppProvider that persists through `@/src/utils/storage` as a versioned JSON document. Writes are serialized, each habit+date has a lock against double taps, write failures are reported, and unreadable data shows an error with a Retry option and is never overwritten.
+- `src/data/reminders.ts`: a full resync of OS notifications using deterministic IDs (daily trigger, or weekly triggers for Mon–Fri) on an Android channel.
+- `src/data/dates.ts`: local calendar-date math that is safe across DST changes.
+- Screens: `app/(tabs)/{index,garden,insights,settings}.tsx`, `app/onboarding.tsx`, `app/habit/{new,[id],edit/[id]}.tsx`.
+
+## Implemented (Nov 2026)
+- Onboarding (skippable) with suggestions that are only added when the user picks them
+- Today screen: date strip, featured plant, progress bar, toggle/undo, future dates blocked, rest-day list, midnight and foreground refresh
+- Habit form with validation and a discard-changes guard on back
+- Pause, resume, archive, restore and delete (with confirmation) that keep history
+- Garden with Active/Paused/Archived filters and a fully-grown badge
+- Insights: 7-day and 30-day stats, weekly bars, month calendar with a legend and icons, past-day corrections, per-habit stats
+- Settings: theme, global reminders, permission status, reset progress versus delete all (typed confirmation), version
+
+## Backlog
+- P1: Verify reminders on a real Android build or APK, including tapping a notification to open the habit
+- P2: Data export/backup file, home-screen widget, more species

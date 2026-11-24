@@ -1,0 +1,120 @@
+import Feather from "@react-native-vector-icons/feather";
+import Constants from "expo-constants";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useReminderPermission } from "@/src/components/reminder-permission";
+import { useToast } from "@/src/components/toast";
+import { Chip, ConfirmSheet } from "@/src/components/ui";
+import { getPermission, PermState } from "@/src/data/reminders";
+import { useApp } from "@/src/data/store";
+import { usesNativeTabs } from "@/src/navigation";
+import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+
+export default function SettingsScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const { settings, updateSettings, resetProgress, deleteAll, db } = useApp();
+  const { ensure } = useReminderPermission();
+  const [perm, setPerm] = useState<PermState | null>(null);
+  const [sheet, setSheet] = useState<"reset" | "delete" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const bottomChrome = usesNativeTabs ? insets.bottom : 0;
+
+  useFocusEffect(useCallback(() => { getPermission().then(setPerm); }, []));
+
+  const toggleReminders = async (on: boolean) => {
+    if (on) {
+      const ok = await ensure();
+      setPerm(await getPermission());
+      if (!ok) return;
+    }
+    if (await updateSettings({ remindersEnabled: on })) toast.show(on ? "Reminders on" : "Reminders off. Scheduled reminders cancelled.");
+  };
+
+  const permLabel = !perm ? "Checking…" : perm.status === "granted" ? "Allowed" : perm.status === "unsupported" ? "Not available in web preview" : perm.status === "denied" ? "Blocked" : "Not asked yet";
+
+  const Row = ({ icon, title, sub, right, onPress, testID, danger }: { icon: string; title: string; sub?: string; right?: React.ReactNode; onPress?: () => void; testID: string; danger?: boolean }) => (
+    <Pressable testID={testID} disabled={!onPress} onPress={onPress} style={styles.row} accessibilityRole={onPress ? "button" : undefined}>
+      <View style={[styles.iconBox, danger && { backgroundColor: colors.error }]}>
+        <Feather name={icon as any} size={18} color={danger ? colors.onError : colors.onBrandTertiary} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.rowTitle, danger && { color: colors.error }]}>{title}</Text>
+        {sub ? <Text style={styles.rowSub}>{sub}</Text> : null}
+      </View>
+      {right}
+    </Pressable>
+  );
+
+  return (
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+        <Text style={styles.title}>Settings</Text>
+      </View>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomChrome + spacing.xl }]}>
+        <Text style={styles.section}>Appearance</Text>
+        <View style={styles.card}>
+          <View style={styles.chips}>
+            {(["system", "light", "dark"] as const).map((t) => (
+              <Chip key={t} testID={`theme-${t}`} label={t === "system" ? "System" : t === "light" ? "Light" : "Dark"} selected={settings.theme === t} onPress={() => updateSettings({ theme: t })} />
+            ))}
+          </View>
+        </View>
+
+        <Text style={styles.section}>Reminders</Text>
+        <View style={styles.card}>
+          <Row testID="settings-reminders-row" icon="bell" title="Habit reminders" sub="Local notifications at each habit's reminder time"
+            right={<Switch testID="settings-reminders-switch" accessibilityLabel="Enable habit reminders" value={settings.remindersEnabled} onValueChange={toggleReminders}
+              trackColor={{ true: colors.leaf, false: colors.surfaceTertiary }} thumbColor={colors.surface} />} />
+          <Row testID="settings-permission-row" icon="shield" title="Notification permission" sub={permLabel}
+            onPress={perm?.status === "denied" ? () => Linking.openSettings() : undefined}
+            right={perm?.status === "denied" ? <Text style={styles.link}>Open Settings</Text> : null} />
+        </View>
+
+        <Text style={styles.section}>Your data</Text>
+        <View style={styles.card}>
+          <Row testID="settings-storage-info" icon="smartphone" title="Saved only on this device"
+            sub="HabitBloom has no account and no cloud sync. Clearing app storage or uninstalling the app may permanently remove your habits and history." />
+          <Row testID="settings-reset-progress" icon="rotate-ccw" title="Reset progress" sub="Keep your habits, remove all completion records" onPress={() => setSheet("reset")} />
+          <Row testID="settings-delete-all" icon="trash-2" title="Delete all local data" sub="Remove habits, history, settings and reminders" danger onPress={() => setSheet("delete")} />
+        </View>
+
+        <View style={styles.about} testID="settings-about">
+          <Text style={styles.appName}>HabitBloom</Text>
+          <Text style={styles.rowSub}>Version {Constants.expoConfig?.version ?? "1.0.0"} · {db.habits.length} habits on this device</Text>
+        </View>
+      </ScrollView>
+
+      <ConfirmSheet testID="reset-progress-sheet" visible={sheet === "reset"} title="Reset progress?" loading={busy}
+        message="Your habits stay, but every completion record is removed. XP, streaks and plant growth will start again from a seed. This can't be undone."
+        confirmLabel="Reset progress" onCancel={() => setSheet(null)}
+        onConfirm={async () => { setBusy(true); const ok = await resetProgress(); setBusy(false); setSheet(null); if (ok) toast.show("Progress reset. Your habits are still here."); }} />
+      <ConfirmSheet testID="delete-all-sheet" visible={sheet === "delete"} title="Delete everything?" danger requireText="DELETE" loading={busy}
+        message="This permanently removes all habits, plants, completion history, settings and scheduled reminders from this device. You'll return to a fresh start."
+        confirmLabel="Delete all" onCancel={() => setSheet(null)}
+        onConfirm={async () => { setBusy(true); await deleteAll(); setBusy(false); setSheet(null); }} />
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  screen: { flex: 1, backgroundColor: c.surface },
+  header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, borderBottomWidth: 1, borderBottomColor: c.divider },
+  title: { fontFamily: fonts.display, fontSize: 28, color: c.onSurface },
+  content: { padding: spacing.lg, gap: spacing.sm },
+  section: { fontFamily: fonts.body, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.8, marginTop: spacing.md },
+  card: { backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.sm },
+  chips: { flexDirection: "row", gap: spacing.sm, padding: spacing.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, minHeight: 56 },
+  iconBox: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: c.brandTertiary, alignItems: "center", justifyContent: "center" },
+  rowTitle: { fontFamily: fonts.body, fontSize: 15, fontWeight: "500", color: c.onSurface },
+  rowSub: { fontFamily: fonts.body, fontSize: 13, color: c.muted, lineHeight: 18 },
+  link: { fontFamily: fonts.body, fontSize: 14, color: c.brandPrimary },
+  about: { alignItems: "center", paddingVertical: spacing.xl, gap: 4 },
+  appName: { fontFamily: fonts.display, fontSize: 20, color: c.onSurface },
+}));

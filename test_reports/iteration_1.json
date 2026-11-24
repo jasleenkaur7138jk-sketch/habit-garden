@@ -1,0 +1,42 @@
+{
+  "summary": "Frontend-only E2E test of HabitBloom on Expo web preview (390x844), using fresh localStorage plus injected seed data (habitbloom_db). Most flows pass: onboarding (skip, chips, add selected, create own), habit form validation/steppers/species/save, Today toggle/undo/XP/progress, rapid double-tap (no duplicates), locked future dates, past-date correction, no habits shown before creation date, weekday habit under 'Resting today' on Sunday, persistence across reload, detail stats/streaks/next-stage at 0/4/8/15 completions, pause/resume/archive/restore, delete with confirm sheet, Garden filters, Insights 7/30 rates (checked by hand: 14/26=54%, 27/67=40%), '—' when nothing is scheduled, calendar day correction, reset progress, delete all goes back to onboarding, discard-changes sheet, and the reminder 'Not available in the preview' sheet. FAILED: 1) The manual theme override (Light/Dark) does nothing on web. 2) After a deep link or reload on /habit/new, saving persists the habit but the form stays open with a 'GO_BACK was not handled' error, so a second tap would create a duplicate. The same root cause affects delete on a reloaded detail page.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Theme override (Settings > Appearance)", "issue": "Choosing Light or Dark is saved to settings but the UI keeps following the system scheme on web. Verified two ways: Dark selected with a light system still shows a light UI after reload, and Light selected with a dark system (emulated) still shows a dark UI. RCA: src/theme.ts:96-105 relies on Appearance.setColorScheme, but react-native-web 0.21.4 Appearance has no setColorScheme (only getColorScheme), so the call does nothing. useTheme() reads only useColorScheme(). Native is probably fine (RN Appearance.setColorScheme exists) but the web preview fails the 'theme persists after reload' requirement.", "testID": "theme-light/theme-dark", "priority": "HIGH"},
+      {"component": "Habit form save (deep link / reload)", "issue": "On a directly opened /habit/new, Save persists the habit, then router.back() has no history: a 'The action GO_BACK was not handled' error toast appears and the form stays open. Tapping Save again likely creates a duplicate habit. Reference: src/components/habit-form.tsx:93", "testID": "habit-save-button", "priority": "MEDIUM"},
+      {"component": "Habit detail delete (deep link / reload)", "issue": "Deleting from a directly opened /habit/{id} calls router.back() with no history. The user stays on the 'This habit no longer exists' screen instead of returning to Today. Reference: app/habit/[id].tsx:134", "testID": "delete-habit-sheet-confirm", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Today", "issues": ["Future date chips (opacity 0.55, text rgb(154,166,153) on a light background) have very low contrast. Probably intentional for locked days, but they fail WCAG.", "When any plant is drooping, the featured card and the progress subtitle both show 'A missed day does not erase your growth.' (duplicate text).", "today-xp pill is 70x32, below the 44pt height (it is informational, so only a concern if it is meant to be tapped)."]},
+      {"screen": "Insights", "issues": ["Legend item 'Not scheduled' has almost no visible swatch."]},
+      {"screen": "Detail / Garden", "issues": ["For sunflower and lavender the stage is 'In bloom', but the next-stage text and the Garden badge say 'Fully grown'. The wording is inconsistent.", "The delete sheet reads 'all 0 completion records'. Minor pluralization/wording.", "Settings footer reads '1 habits on this device' (pluralization)."]},
+      {"screen": "Onboarding", "issues": ["The suggestion 'Go to bed before 11:30 PM' has targetTime 23:00.", "Opening /onboarding directly after onboarding is completed shows onboarding again (no redirect)."]}
+    ],
+    "react_native_issues": [
+      {"component": "expo-router/unstable-native-tabs", "issue": "Deprecated import. Metro warns: 'expo-router/unstable-native-tabs is deprecated. Use expo-router/native-tabs instead.' Reference: app/(tabs)/_layout.tsx:3"},
+      {"component": "Appearance.setColorScheme on web", "issue": "Not implemented in react-native-web, so the manual theme override is broken on web. Reference: src/theme.ts:97"}
+    ]
+  },
+  "test_report_links": ["/app/tests/habitbloom_seed.js"],
+  "action_items": [
+    "HIGH: Make the theme override independent of Appearance.setColorScheme. For example, keep the override (settings.theme) in a context or a small global store that useTheme() reads, falling back to useColorScheme() only when the theme is 'system'. Keep Appearance.setColorScheme on native for system UI.",
+    "MEDIUM: In habit-form.tsx:93 and habit/[id].tsx:134, use router.canGoBack() ? router.back() : router.replace('/'). Also guard Save against a second submit after success.",
+    "Change import to 'expo-router/native-tabs' in app/(tabs)/_layout.tsx:3.",
+    "Minor: fix pluralization ('1 habits', '0 completion records'), the duplicate droop message on Today, the 'In bloom' vs 'Fully grown' wording, and the 11:30 PM suggestion's targetTime (23:00)."
+  ],
+  "critical_code_review_comments": [
+    "store.tsx deleteAll writes storage outside the mutate queue. A toggle already in progress could write the old DB back after delete-all. Route it through queue.current.",
+    "toggleCompletion allows undoing a completion on a day that is now unscheduled (paused or weekend). That is reasonable for correction, but adding is blocked. Confirm this is intended.",
+    "The streak loop in habitStats walks every day since createdDate on every render for every habit (Today and Garden call it per habit). Fine for now, but it is O(days x habits) per render.",
+    "Supervisor expo.err.log has stale 'Failed to resolve plugin expo-sqlite' errors. They are not current (expo-sqlite is no longer in app.json)."
+  ],
+  "updated_files": ["/app/tests/habitbloom_seed.js (new test seed helper only, no app code changed)"],
+  "success_rate": {"backend": "N/A (no backend)", "frontend": "~90% (10/10 requested feature groups exercised; theme override failed; deep-link back bug found)"},
+  "seed_data_creation": "Injected TEST_ habits through localStorage in isolated browser contexts only (each Playwright run is a fresh context). No persistent or real user data was touched.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Each browser_automation run is a fresh context, so seed localStorage on every run. Storage values are double JSON-encoded. After seeding, use page.goto(BASE), not reload: reloading on /onboarding stays there. Today's date in the test env was 2026-11-24 (Tue). Theme can be checked with page.emulate_media(color_scheme='dark'). The rapid double tap is protected by per-key locks in store.tsx.",
+  "rca_of_issue": "Theme: react-native-web Appearance (node_modules/react-native-web/dist/exports/Appearance) exposes only getColorScheme/addChangeListener, so setColorScheme?.() is skipped silently and useColorScheme() keeps returning the browser's prefers-color-scheme. GO_BACK: router.back() is called when the stack has a single entry (deep link or reload)."
+}
