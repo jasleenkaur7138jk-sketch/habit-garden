@@ -96,7 +96,7 @@ function Draggable({ pos, w, h, width, height, arranging, z, minY = 0, onDrop, c
   );
 }
 
-function PotBody({ item, arranging, onOpen }: { item: SceneItem; arranging: boolean; onOpen: (id: string) => void }) {
+function PotBody({ item, arranging, labels, onOpen }: { item: SceneItem; arranging: boolean; labels: boolean; onOpen: (id: string) => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const h = item.ix.habit;
@@ -109,10 +109,12 @@ function PotBody({ item, arranging, onOpen }: { item: SceneItem; arranging: bool
       {arranging && <View style={styles.move}><Feather name="move" size={12} color={colors.onSurfaceInverse} /></View>}
       <View style={styles.shadow} />
       <Plant species={h.plantSpecies} stage={item.s.stage} drooping={item.s.drooping} size={76} />
-      <View style={[styles.sign, grown && styles.signGrown]}>
-        <Text style={styles.signName} numberOfLines={3}>{h.name}</Text>
-        <Text style={styles.signMeta} numberOfLines={2}>{speciesLabel(h.plantSpecies)} · {stageName(item.s.stage, h.plantSpecies)}</Text>
-      </View>
+      {labels && (
+        <View style={[styles.sign, grown && styles.signGrown]}>
+          <Text style={styles.signName} numberOfLines={3}>{h.name}</Text>
+          <Text style={styles.signMeta} numberOfLines={2}>{speciesLabel(h.plantSpecies)} · {stageName(item.s.stage, h.plantSpecies)}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -134,8 +136,8 @@ function DecorBody({ d, arranging, onRemove }: { d: Decor; arranging: boolean; o
   );
 }
 
-export function GardenScene({ items, layout, decor, arranging, season, minHeight, onDrop, onOpen, onDecorDrop, onDecorRemove }: {
-  items: SceneItem[]; layout: Layout; decor: Decor[]; arranging: boolean; season: Season; minHeight: number;
+export function GardenScene({ items, layout, decor, arranging, season, minHeight, labels = true, onDrop, onOpen, onDecorDrop, onDecorRemove }: {
+  items: SceneItem[]; layout: Layout; decor: Decor[]; arranging: boolean; season: Season; minHeight: number; labels?: boolean;
   onDrop: (id: string, fx: number, y: number) => void; onOpen: (id: string) => void;
   onDecorDrop: (id: string, fx: number, y: number) => void; onDecorRemove: (id: string) => void;
 }) {
@@ -182,7 +184,7 @@ export function GardenScene({ items, layout, decor, arranging, season, minHeight
       {width > 0 && items.map((it, i) => (
         <Draggable key={it.ix.habit.id} pos={posOf(it.ix.habit.id, i)} w={POT_W} h={POT_H} width={width} height={height}
           arranging={arranging} z={1} onDrop={(fx, y) => onDrop(it.ix.habit.id, fx, y)}>
-          <PotBody item={it} arranging={arranging} onOpen={onOpen} />
+          <PotBody item={it} arranging={arranging} labels={labels} onOpen={onOpen} />
         </Draggable>
       ))}
       {width > 0 && [0, 1, 2].map((b) => <Bee key={b} w={width} delay={b * 1700} top={SKY + 30 + b * ((height - SKY - 120) / 3)} reduced={reduced} />)}

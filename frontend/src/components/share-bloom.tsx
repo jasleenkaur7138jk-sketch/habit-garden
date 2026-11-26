@@ -16,14 +16,14 @@ export const shareSupported = Platform.OS !== "web";
 export function useShareCapture() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const share = async (ref: React.RefObject<any>) => {
+  const share = async (ref: React.RefObject<any>, title = "Share your bloom") => {
     if (!shareSupported || busy) return;
     setBusy(true);
     setError(null);
     try {
       if (!(await Sharing.isAvailableAsync())) throw new Error("unavailable");
       const uri = await captureRef(ref, { format: "png", quality: 1, result: "tmpfile" });
-      await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Share your bloom" });
+      await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: title });
     } catch {
       setError("Couldn't create the image. Please try again.");
     } finally {

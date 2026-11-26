@@ -10,6 +10,10 @@ export interface Badge {
   target: number;
 }
 
+// Badges added in an app update (catalog 2) that a long-time user already qualifies for are marked seen quietly.
+export const BADGE_CATALOG = 2;
+export const CATALOG_2_BADGES = ["deep-roots", "full-garden", "sixty-days", "devoted"];
+
 // Badges are always derived from real completion records, so undoing or resetting updates them honestly.
 export function computeBadges(db: Db, idx: HabitIdx[], today: string): Badge[] {
   const days = new Set(db.completions.map((c) => c.localDate));
@@ -17,6 +21,7 @@ export function computeBadges(db: Db, idx: HabitIdx[], today: string): Badge[] {
   const longest = Math.max(0, ...idx.map((ix) => habitStats(ix, today).longest));
   const mostGrown = Math.max(0, ...idx.map((ix) => ix.done.size));
   const bloomedSpecies = new Set(idx.filter((ix) => ix.done.size >= 15).map((ix) => ix.habit.plantSpecies)).size;
+  const bloomedCount = idx.filter((ix) => ix.done.size >= 15).length;
   let perfect = 0;
   for (const d of days) {
     const s = dayStatus(idx, d);
@@ -31,6 +36,10 @@ export function computeBadges(db: Db, idx: HabitIdx[], today: string): Badge[] {
     ["thirty-days", "30 days tended", "Tend your garden on 30 different days", "sunrise", days.size, 30],
     ["botanist", "Botanist", "Bring all four species to full bloom", "feather", bloomedSpecies, 4],
     ["green-thumb", "Green thumb", "Record 100 completions", "heart", total, 100],
+    ["deep-roots", "Deep roots", "Reach a 30-day streak on one habit", "anchor", longest, 30],
+    ["full-garden", "Full garden", "Grow three plants to full bloom", "grid", bloomedCount, 3],
+    ["sixty-days", "60 days tended", "Tend your garden on 60 different days", "star", days.size, 60],
+    ["devoted", "Devoted gardener", "Record 200 completions", "gift", total, 200],
   ];
   return list.map(([id, title, desc, icon, value, target]) => ({ id, title, desc, icon, earned: value >= target, value: Math.min(value, target), target }));
 }

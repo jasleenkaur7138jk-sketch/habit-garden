@@ -1,0 +1,36 @@
+{
+  "summary": "Frontend-only test at 390x844 (Expo web) of the 12-badge catalog, the quiet catalog upgrade, the new decorations (birdbath, fence, flower beds) and the garden share modal, plus garden/tab regression. All requested features work. BADGES: 12 badges render on Insights (the badge grid lives on Insights, not Settings). Seeded counts are exact: 1 habit x 30 days = 7 (deep-roots earned), 1 x 60 = 8 (+sixty-days), 3 species x 60 = 10 (+green-thumb, full-garden), 4 x 60 = 12 (+botanist, devoted). Showcase works: devoted 'Earned on Monday, November 16' is the correct replayed date; locked sixty-days shows '30 of 60 so far · 30 to go'. QUIET UPGRADE: with badgesInitialized=true and badgeCatalog missing or 1, there is no toast. deep-roots and sixty-days are added to badgesSeen and badgeCatalog becomes 2. Control (catalog=2, unseen) toasts 'New badge earned: Deep roots, 60 days tended'. An unseen OLD badge during the upgrade is still announced on the next pass ('30 days tended'). A fresh install marks existing badges silently and sets catalog 2. Ticking today then toasts '30 days tended, Deep roots'. DECOR: decor-tray has 6 rows. Unlocks are right at 7/8/10/12 badges ('Unlocks at 8/10/12 badges', aria-disabled). Max counts are 1/6/4 ('In your garden', '6 of 6 placed', '4 of 4 placed', disabled), and extra clicks add nothing. When only the new kinds are added, they don't overlap each other. When stones, bench and lantern are already at their defaults, some new pieces overlap them (see design issues). Drag needs Arrange plus hold. Positions persist after reload. Remove works ('1 of 4 placed'). A sky drag is clamped (fence y=14). SHARE: garden-share-button is 44x44 and opens share-garden-card: 'My HabitBloom garden', '4 plants growing · Thursday, November 26', all 4 active pots and 5 decorations, no TEST_ habit names, no remove buttons. The web note shows, there's no confirm button, and share-garden-close and a backdrop tap both close it. With the Paused filter on it still uses the 4 active habits, not the paused one. The button is hidden when there are no active habits. REGRESSION: pot tap opens /habit/hA. Pot drag saves the layout and Tidy clears it. Paused/Archived filters work. Today toggle works ('1 of 2 tended'). Insights/Settings load. No page errors. Deprecated packages detected: none.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ShareGardenButton web note", "issue": "In dark mode the note 'Image sharing works in the HabitBloom app on your phone.' is nearly invisible. Its color is c.onSurfaceInverse (#2C3D2B dark green), it has no background, and it sits on the dark backdrop. Measured: rgb(44,61,43) on a transparent background. In light mode it is readable but floats over the page content. Fix: reuse the badges.tsx note style (backgroundColor c.surfaceInverse, radius, padding). Reference: /app/frontend/src/components/share-garden.tsx:66", "testID": "share-garden-card", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Garden - new decoration start spots", "issues": [
+        "When the earlier decorations are already at their default spots (6 stones, bench, lantern), new pieces still overlap them. The overlap check in garden.tsx:53 compares fractions of different free widths with a fixed 0.08/20px window, not real pixel boxes. Measured overlaps: birdbath with 2 stones (33x26 and 11x26 px), the 6th stone with the right flowerbed (44x6), and the lantern [0.92,30] with fence piece 6 [1,0] (34x24). Suggest a pixel-box overlap test using DECOR_INFO w/h and the scene width.",
+        "Fence start spots (y=0) sit right behind the first row of pots, which have z=1. Holding on a covered fence picks up the pot instead: a drag aimed at fence-t2 moved the sunflower pot and left the fence where it was. Flower bed spots [0.03,210] and [0.03,330] also sit under the 4th pot (row 2, col 0). Consider avoiding pot footprints or giving decorations a lower start y.",
+        "The share card scene has a large empty grass area at the bottom (544px tall for 4 pots, min height SKY+rows*ROW_H+68), so the card nearly fills the screen. Minor."
+      ]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/tests/badge_seed.js", "/app/tests/decor_seed.js", "/app/tests/garden_helpers.md"],
+  "action_items": [
+    "share-garden.tsx: give the web/error note a surfaceInverse background, or use a color that contrasts with the backdrop, so it is readable in dark mode.",
+    "garden.tsx addDecor: use a real pixel-box overlap check, including the lantern/fence and birdbath/stone cases, and ideally avoid pot footprints at the fence and flower bed start spots.",
+    "Optional: the share-card pots reuse the testIDs garden-plant-{id} and are accessible buttons with the habit names in their labels inside the image modal. Consider a distinct testID prefix and making them non-interactive when labels=false."
+  ],
+  "critical_code_review_comments": [
+    "The BadgeWatcher catalog-upgrade branch is correct. It marks only CATALOG_2_BADGES quietly and lets older unseen badges announce on the next pass.",
+    "The 'taken' check in addDecor (garden.tsx:53) mixes x fractions from different free widths (each kind has a different w), so it neither prevents real overlaps nor tracks pixel distance.",
+    "Review request says the badge showcase is in Settings, but BadgeGrid is rendered in Insights (insights.tsx:89). The behaviour is fine; only the description is wrong."
+  ],
+  "updated_files": ["/app/tests/badge_seed.js (new test helper only)"],
+  "success_rate": {"backend": "N/A", "frontend": "95%"},
+  "seed_data_creation": "Only in the browser's localStorage (fresh Playwright contexts) via /app/tests/badge_seed.js. No server data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Badge grid is on /insights. Seed: page.evaluate(open('/app/tests/badge_seed.js').read(), {species:[...], days:N, skipToday:bool, paused:[species], settings:{...}}). Valid species: succulent, sunflower, bonsai, lavender. Any other species crashes speciesLabel (a seed error, not an app bug). Habit ids are hA..hD and paused ones hP0... Badge counts: 1 sp x 30 = 7, 1 x 60 = 8, 3 x 60 = 10, 4 x 60 = 12. Pass settings {badgesInitialized:true, badgeCatalog:2} to avoid quiet-init effects. Decor drag: mouse.down, wait 350ms, move with steps=14, up (Arrange only). Pots (z=1) cover fences at y=0.",
+  "rca_of_issue": "Dark-mode note: share-garden.tsx styles.note uses color c.onSurfaceInverse with no background. In the dark theme onSurfaceInverse is #2C3D2B, which sits on rgba(20,28,20,0.55) over a dark surface."
+}

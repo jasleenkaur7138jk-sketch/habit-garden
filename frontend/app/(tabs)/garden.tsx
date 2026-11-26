@@ -1,13 +1,14 @@
 import Feather from "@react-native-vector-icons/feather";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Dimensions, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBadges } from "@/src/components/badges";
 import { DecorTray } from "@/src/components/decor-tray";
 import { GardenScene } from "@/src/components/garden-scene";
-import { Decor, DecorKind, isUnlocked } from "@/src/data/garden";
+import { ShareGardenButton } from "@/src/components/share-garden";
+import { Decor, DECOR_INFO, DecorKind, defaultPos, isUnlocked, Pos, POT_H, POT_W, ROW_H } from "@/src/data/garden";
 import { Plant } from "@/src/components/plant";
 import { SEASON_COPY, seasonFor } from "@/src/components/season-backdrop";
 import { Button, Chip } from "@/src/components/ui";
@@ -34,6 +35,7 @@ export default function GardenScreen() {
   const [sceneMin, setSceneMin] = useState(420);
   const list = idx.filter((ix) => ix.habit.currentStatus === filter);
   const items = list.map((ix) => ({ ix, s: habitStats(ix, today) }));
+  const activeItems = filter === "active" ? items : idx.filter((ix) => ix.habit.currentStatus === "active").map((ix) => ({ ix, s: habitStats(ix, today) }));
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const bloomed = idx.filter((ix) => ix.done.size >= 15).length;
   const season = seasonFor(fromKey(today), settings.hemisphere ?? "north");
@@ -47,12 +49,25 @@ export default function GardenScreen() {
   const decor = allDecor.filter((d) => isUnlocked(d.kind, earned));
   const saveDecor = (next: Decor[]) => updateSettings({ gardenDecor: next });
   const addDecor = (kind: DecorKind) => {
-    // Start each new piece in its own free spot so nothing lands on top of another.
-    const taken = (p: [number, number]) => allDecor.some((d) => Math.abs(d.pos[0] - p[0]) < 0.08 && Math.abs(d.pos[1] - p[1]) < 20);
-    const slots: [number, number][] = kind === "stone"
+    // Start each new piece in a spot clear of every pot and decoration (real sizes), so it's easy to grab.
+    const sceneW = Dimensions.get("window").width - spacing.lg * 2;
+    type R = [number, number, number, number];
+    const rect = (p: Pos, w: number, h: number): R => { const x = p[0] * Math.max(1, sceneW - w); return [x, p[1], x + w, p[1] + h]; };
+    const occupied: R[] = [
+      ...allDecor.map((d) => rect(d.pos, DECOR_INFO[d.kind].w, DECOR_INFO[d.kind].h)),
+      ...items.map((it, i) => rect(layout[it.ix.habit.id] ?? defaultPos(i), POT_W, POT_H)),
+    ];
+    const { w, h } = DECOR_INFO[kind];
+    const free = (p: Pos) => { const a = rect(p, w, h); return !occupied.some((b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]); };
+    const preferred: Pos[] = kind === "stone"
       ? Array.from({ length: 6 }, (_, i) => [0.1 + i * 0.16, 120 + i * 14])
+      : kind === "fence" ? Array.from({ length: 6 }, (_, i) => [i * 0.2, 0])
+      : kind === "flowerbed" ? [[0.03, 210], [0.97, 210], [0.03, 330], [0.97, 330]]
+      : kind === "birdbath" ? [[0.3, 150], [0.7, 150]]
       : kind === "bench" ? [[0.5, 60], [0.2, 90]] : [[0.92, 30], [0.08, 30]];
-    const pos = slots.find((p) => !taken(p)) ?? slots[0];
+    const scan: Pos[] = [];
+    for (let y = 20; y <= Math.ceil(items.length / 3) * ROW_H + 400; y += 16) for (let fx = 0; fx <= 1; fx += 0.1) scan.push([fx, y]);
+    const pos = [...preferred, ...scan].find(free) ?? preferred[0];
     saveDecor([...allDecor, { id: `${kind}-${Date.now().toString(36)}`, kind, pos }]);
   };
   const onDecorDrop = (id: string, fx: number, y: number) =>
@@ -72,6 +87,7 @@ export default function GardenScreen() {
             <Text style={styles.title}>Your garden</Text>
             <Text style={styles.sub}>{idx.length} plant{idx.length === 1 ? "" : "s"} · {bloomed} fully grown or in bloom</Text>
           </View>
+          {activeItems.length > 0 && <ShareGardenButton items={activeItems} layout={layout} decor={decor} season={season} />}
           {list.length > 0 && (
             <Pressable testID="garden-arrange-button" accessibilityRole="button" accessibilityState={{ selected: arranging }}
               accessibilityLabel={arranging ? "Done arranging" : "Arrange pots"} onPress={() => setArranging((a) => !a)}

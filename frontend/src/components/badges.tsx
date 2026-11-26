@@ -7,7 +7,7 @@ import { useCelebration } from "@/src/components/celebration";
 import { shareSupported, useShareCapture } from "@/src/components/share-bloom";
 import { useToast } from "@/src/components/toast";
 import { Button } from "@/src/components/ui";
-import { Badge, badgeEarnedDate, computeBadges } from "@/src/data/badges";
+import { Badge, BADGE_CATALOG, badgeEarnedDate, CATALOG_2_BADGES, computeBadges } from "@/src/data/badges";
 import { formatLong } from "@/src/data/dates";
 import { useApp } from "@/src/data/store";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -30,7 +30,12 @@ export function BadgeWatcher() {
   useEffect(() => {
     const ids = key ? key.split(",") : [];
     if (!settings.badgesInitialized) {
-      updateSettings({ badgesSeen: ids, badgesInitialized: true });
+      updateSettings({ badgesSeen: ids, badgesInitialized: true, badgeCatalog: BADGE_CATALOG });
+      return;
+    }
+    if ((settings.badgeCatalog ?? 1) < BADGE_CATALOG) {
+      const quiet = ids.filter((id) => CATALOG_2_BADGES.includes(id) && !seen.includes(id));
+      updateSettings({ badgesSeen: [...seen, ...quiet], badgeCatalog: BADGE_CATALOG });
       return;
     }
     if (celebrating) return; // wait until the bloom celebration closes so the badge isn't hidden
@@ -42,7 +47,7 @@ export function BadgeWatcher() {
       toast.show(`${settings.userName ? `Lovely work, ${settings.userName}! ` : ""}New badge earned: ${titles}`, "badge");
     }
     updateSettings({ badgesSeen: [...kept, ...fresh] });
-  }, [key, seen, celebrating, settings.badgesInitialized]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, seen, celebrating, settings.badgesInitialized, settings.badgeCatalog]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
