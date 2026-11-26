@@ -1,2 +1,3 @@
 Each browser_automation call is a fresh context: goto BASE, page.evaluate(open('/app/tests/habitbloom_seed.js').read()), then goto BASE/garden.
 Drag on web: mouse.move/down/move in steps/up on [data-testid=garden-plant-<id>] (RNGH Pan, enabled only in Arrange mode).
+Decor (iter 9): page.evaluate(open('/app/tests/decor_seed.js').read(), {"mode": "b0|b1|b2|b4|b6", "settings": {...}}) seeds exactly N earned badges (1 habit hX; b4 = 7-day streak ending today, untick hX on Today -> 2 badges). Decor drag: mouse.down, wait 350ms, mouse.move steps=14, up (Arrange mode only). Read settings.gardenDecor via JSON.parse(JSON.parse(localStorage.habitbloom_settings)). Restore: page.expect_file_chooser on settings-backup-import, then restore-backup-sheet-confirm.

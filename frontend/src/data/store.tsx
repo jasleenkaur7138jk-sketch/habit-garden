@@ -265,6 +265,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSettings(next);
       applyTheme(next);
       if (patch.remindersEnabled !== undefined || patch.nudgesEnabled !== undefined) resync(dbRef.current, next);
+      else if (patch.gardenLayout || patch.gardenDecor) updateWidget(); // keep the garden widget's picture in step
       return true;
     },
     [resync, toast],

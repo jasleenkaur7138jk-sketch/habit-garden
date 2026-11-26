@@ -4,7 +4,10 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useBadges } from "@/src/components/badges";
+import { DecorTray } from "@/src/components/decor-tray";
 import { GardenScene } from "@/src/components/garden-scene";
+import { Decor, DecorKind, isUnlocked } from "@/src/data/garden";
 import { Plant } from "@/src/components/plant";
 import { SEASON_COPY, seasonFor } from "@/src/components/season-backdrop";
 import { Button, Chip } from "@/src/components/ui";
@@ -38,6 +41,23 @@ export default function GardenScreen() {
   const layout = settings.gardenLayout ?? {};
   const onDrop = (id: string, fx: number, fy: number) =>
     updateSettings({ gardenLayout: { ...(settings.gardenLayout ?? {}), [id]: [Math.min(Math.max(fx, 0), 1), Math.max(0, Math.round(fy))] } });
+  // Decorations unlock every 2 badges; ones placed earlier stay hidden if their badges are undone.
+  const earned = useBadges().filter((b) => b.earned).length;
+  const allDecor = settings.gardenDecor ?? [];
+  const decor = allDecor.filter((d) => isUnlocked(d.kind, earned));
+  const saveDecor = (next: Decor[]) => updateSettings({ gardenDecor: next });
+  const addDecor = (kind: DecorKind) => {
+    // Start each new piece in its own free spot so nothing lands on top of another.
+    const taken = (p: [number, number]) => allDecor.some((d) => Math.abs(d.pos[0] - p[0]) < 0.08 && Math.abs(d.pos[1] - p[1]) < 20);
+    const slots: [number, number][] = kind === "stone"
+      ? Array.from({ length: 6 }, (_, i) => [0.1 + i * 0.16, 120 + i * 14])
+      : kind === "bench" ? [[0.5, 60], [0.2, 90]] : [[0.92, 30], [0.08, 30]];
+    const pos = slots.find((p) => !taken(p)) ?? slots[0];
+    saveDecor([...allDecor, { id: `${kind}-${Date.now().toString(36)}`, kind, pos }]);
+  };
+  const onDecorDrop = (id: string, fx: number, y: number) =>
+    saveDecor(allDecor.map((d) => (d.id === id ? { ...d, pos: [Math.min(Math.max(fx, 0), 1), Math.max(0, Math.round(y))] } : d)));
+  const removeDecor = (id: string) => saveDecor(allDecor.filter((d) => d.id !== id));
   const tidy = () => {
     const next = { ...layout };
     list.forEach((ix) => delete next[ix.habit.id]);
@@ -85,11 +105,12 @@ export default function GardenScreen() {
         ) : (
           <>
             <Text testID="garden-hint" style={styles.hint}>
-              {arranging ? "Press and hold a pot, then drag it anywhere on the grass. Tap Done when finished." : "Tap a pot to see its habit. Tap Arrange to move pots around."}
+              {arranging ? "Press and hold a pot, then drag it anywhere on the grass. Tap Done when finished." : "Tap a pot to see its habit. Tap Arrange to move pots and add decorations."}
             </Text>
-            <GardenScene items={items} layout={layout} arranging={arranging} season={season} minHeight={sceneMin}
-              onDrop={onDrop} onOpen={(id) => router.push(`/habit/${id}`)} />
+            <GardenScene items={items} layout={layout} decor={decor} arranging={arranging} season={season} minHeight={sceneMin}
+              onDrop={onDrop} onOpen={(id) => router.push(`/habit/${id}`)} onDecorDrop={onDecorDrop} onDecorRemove={removeDecor} />
             {arranging && <Button testID="garden-tidy-button" label="Tidy into rows" icon="grid" variant="ghost" onPress={tidy} />}
+            {arranging && <DecorTray earned={earned} decor={decor} onAdd={addDecor} />}
           </>
         )}
       </ScrollView>
@@ -112,13 +133,6 @@ const useStyles = makeStyles((c) => ({
   chipRow: { height: 56, flexGrow: 0, marginHorizontal: -spacing.lg },
   chips: { gap: spacing.sm, paddingHorizontal: spacing.lg, alignItems: "center" },
   grid: { padding: spacing.lg, gap: spacing.md },
-  card: { flex: 1, maxWidth: "50%", backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.md, borderWidth: 1, borderColor: c.border, gap: 2 },
-  cardGrown: { borderColor: c.accentYellow, borderWidth: 1.5 },
-  shelf: { alignItems: "center", borderBottomWidth: 3, borderBottomColor: c.soil, marginBottom: spacing.sm, paddingTop: spacing.md },
-  badge: { position: "absolute", top: 8, left: 8, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: c.warning, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, zIndex: 1 },
-  badgeText: { fontFamily: fonts.body, fontSize: 11, color: c.onWarning },
-  name: { fontFamily: fonts.body, fontSize: 15, fontWeight: "500", color: c.onSurface },
-  meta: { fontFamily: fonts.body, fontSize: 12, color: c.muted },
   empty: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.xxl },
   emptyText: { fontFamily: fonts.body, fontSize: 15, color: c.onSurfaceSecondary, textAlign: "center", maxWidth: 280 },
 }));

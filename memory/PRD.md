@@ -48,3 +48,6 @@ An Android-first, offline-first gamified habit tracker (originally briefed for F
 ## Backlog
 - P1: Verify reminders on a real Android build or APK, including tapping a notification to open the habit
 - P2: Data export/backup file, home-screen widget, more species
+- Garden polish: pot signs show up to 3 lines of habit name and 2 lines of species · stage. Pots are 104px wide, with the middle column stepped down 28px. Bees turn to face the way they fly (useAnimatedReaction on x)
+- Garden decorations (src/data/garden.ts, src/components/decor-tray.tsx): stepping stones unlock at 2 badges (up to 6), the bench at 4 and the lantern at 6 (one each). They're added from the tray in Arrange mode, then pressed, held and dragged like pots, and removed with the x. Saved in settings.gardenDecor and included in backups (cleanDecor/cleanLayout sanitize restores). Placed items are hidden if their badges are undone
+- Garden widget "GardenView" (src/widget/garden-widget.tsx, garden-svg.ts): a 4x2 Android widget showing the whole arranged garden (active pots plus unlocked decorations) as one SVG, with "X of Y tended today". Plants sparkle when everything is tended, and tapping opens habitbloom://garden. It refreshes when records or the arrangement change. Needs a native build

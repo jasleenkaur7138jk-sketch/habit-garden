@@ -1,4 +1,5 @@
 import { addDays, isWeekday } from "./dates";
+import type { Decor, Layout } from "./garden";
 
 export type Category = "water" | "mind" | "study" | "fitness";
 export type Species = "succulent" | "sunflower" | "bonsai" | "lavender";
@@ -45,12 +46,13 @@ export interface Settings {
   badgesInitialized: boolean;
   nudgesEnabled: boolean;
   userName: string;
-  gardenLayout: Record<string, [number, number]>;
+  gardenLayout: Layout;
+  gardenDecor: Decor[];
 }
 
 export const DB_VERSION = 1;
 export const emptyDb = (): Db => ({ version: DB_VERSION, habits: [], schedules: [], statusPeriods: [], completions: [], notificationRefs: [] });
-export const defaultSettings: Settings = { theme: "system", remindersEnabled: false, onboardingCompleted: false, permissionAsked: false, reflectionDismissed: null, hemisphere: "north", favoriteSpecies: "succulent", badgesSeen: [], badgesInitialized: false, nudgesEnabled: true, userName: "", gardenLayout: {} };
+export const defaultSettings: Settings = { theme: "system", remindersEnabled: false, onboardingCompleted: false, permissionAsked: false, reflectionDismissed: null, hemisphere: "north", favoriteSpecies: "succulent", badgesSeen: [], badgesInitialized: false, nudgesEnabled: true, userName: "", gardenLayout: {}, gardenDecor: [] };
 
 // Versioned migrations: add a case per future schema bump so records survive app updates.
 export function migrate(raw: any): Db {

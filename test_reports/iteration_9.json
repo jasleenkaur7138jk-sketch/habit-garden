@@ -1,0 +1,45 @@
+{
+  "summary": "Frontend-only test at 390x844 (Expo web) of garden polish, badge-unlocked decorations, backup sanitizing and garden/tab regression. Nearly everything passes. Signs: names wrap up to 3 lines (a 45-char name ends with '…' on line 3, as specified). The meta line wraps to 2 lines with no '…' ('Sunflower · In / bloom'). Default pots no longer touch: 23px horizontal gap, middle column 28px lower. Bees: scaleX goes from 1 to -1 when a bee turns. Unlocks are correct at 0, 1, 2, 4 and 6 badges (seeded exact counts). Stones go up to 6 ('6 of 6 placed', then disabled). Bench and lantern are max 1 ('In your garden', disabled). Each placed item renders garden-decor-{id}. Press-and-hold drag works only in Arrange mode. A quick drag without the hold doesn't move the item. Drags are clamped to the scene. Positions are saved to settings.gardenDecor and survive a reload. Remove works and its buttons show only in Arrange mode. When badges drop (unticking today: 4 to 2, 2 to 0), decorations of that kind are hidden but kept in storage, and they return when the badges are earned again. The backup export includes gardenDecor. Restoring a malformed gardenLayout/gardenDecor (wrong types, null settings, string decor, array layout, out-of-range pos) doesn't crash. Regression passes: tapping a pot opens /habit/hA, press-and-hold pot drag saves {hC:[0.53,250]}, mouse-wheel scrolling works while arranging, Tidy clears the layout, filters work and hide the tray, and Today/Insights/Settings render. No page errors. Issues found: 2 LOW sanitizer gaps in cleanDecor, plus UX issues (overlapping default placement, decorations can float in the sky, remove button clipped at the edge, low stone contrast in dark mode). The widget was code-reviewed only (native).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "cleanDecor duplicate ids", "issue": "cleanDecor doesn't remove duplicate ids. A backup with 6 stones that share id 'dup' restores all 6. This causes React 'two children with the same key' console errors. Removing one (filter by id) removes all 6, and dragging one moves all of them. Reference: src/data/garden.ts:70-79", "testID": "garden-decor-dup", "priority": "LOW"},
+      {"component": "cleanDecor prototype kinds", "issue": "`d.kind in DECOR_INFO` also accepts inherited keys such as 'toString' or 'constructor'. {kind:'toString'} gets stored in settings.gardenDecor. It isn't rendered because isUnlocked compares against undefined, but it's junk data. Use Object.hasOwn(DECOR_INFO, d.kind) or DECOR_ORDER.includes(d.kind). Reference: src/data/garden.ts:74", "testID": "settings-backup-import", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Garden (Arrange, decor)", "issues": [
+        "A new bench and a new lantern both start at [0.5, 60], so the lantern sits right on top of the bench and their remove buttons crowd together. The first stone [0.1,120] starts under the first pot's sign. Pick a free spot for new decorations (garden.tsx:51).",
+        "Stone positions are based on the count n. After removing a stone, the next one lands exactly on an existing stone.",
+        "Decorations can be dropped as high as GROUND_TOP (56px from the top of the scene). A 26px stone dragged up ends up floating in the sky or on the hill near the sun. The min y for decor should depend on the item's height, e.g. its bottom must be at or below SKY+~20.",
+        "garden-decor-remove-{id} sits at right:-8/top:-8. The scene has overflow:hidden, so on a decoration dragged to the right edge the X is half clipped.",
+        "The hint in Arrange mode only says 'Press and hold a pot…'. It doesn't tell users that decorations can be dragged the same way.",
+        "Dark mode: stepping stones (borderStrong/muted) look like dark puddles with low contrast against the grass."
+      ]},
+      {"screen": "Garden signs", "issues": ["10px meta text breaks 'Sunflower · In / bloom' in the middle of the stage phrase. It's acceptable (no ellipsis), but a line break before the stage name would read better."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/tests/decor_seed.js", "/app/tests/garden_helpers.md", "/app/tests/habitbloom_seed.js"],
+  "action_items": [
+    "LOW: In cleanDecor, check kind with an own-key check (Object.hasOwn or DECOR_ORDER.includes) and skip duplicate ids.",
+    "LOW: Give new decorations a non-overlapping default spot: offset the bench and lantern, and base the next stone's spot on the stones still placed, not on the count.",
+    "LOW: Limit decor drag/drop y so a decoration's bottom stays on the grass, not in the sky; keep the remove X inside the scene at the edges (e.g. inset it, or flip it to the left side near the right edge).",
+    "LOW: Mention decorations in the Arrange hint. Make stones brighter in dark mode.",
+    "Code review (widget/garden-svg.ts:30,40): y is scaled by maxY, so small offsets get exaggerated. With a single row (y 0 and 28), the middle pot is pushed to the very bottom of the widget, and one stone at y=120 next to pots at y≤28 lands at the bottom edge. Consider scaling by max(maxY, some row height) or mapping px to widget px with one common scale.",
+    "Code review: pickBackup spreads every key of obj.settings into the restored settings, and only gardenLayout, gardenDecor and userName are sanitized. theme, hemisphere, favoriteSpecies, nudgesEnabled etc. from a bad file go straight into settings. Consider whitelisting/validating them."
+  ],
+  "critical_code_review_comments": [
+    "garden-scene.tsx: the Bee flip (useAnimatedReaction comparing prev and cur x) is correct and verified on web.",
+    "garden.tsx: DecorTray counts only visible (unlocked) decor, while addDecor counts allDecor. They're consistent today because the tray row is locked whenever its decor is hidden.",
+    "widget/data.ts uses the same filter as the app (cleanLayout/cleanDecor + isUnlocked on active habits). Its logic looks right; it could not be run on native.",
+    "No deprecated Expo packages (expo-av, expo-barcode-scanner, expo-background-fetch) found in package.json."
+  ],
+  "updated_files": ["/app/tests/decor_seed.js (new)", "/app/tests/garden_helpers.md (appended decor notes)"],
+  "success_rate": {"backend": "N/A", "frontend": "95%"},
+  "seed_data_creation": "Only in browser localStorage, in fresh Playwright contexts (TEST_ habits). No server data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Each browser_automation call is a fresh context. BASE is EXPO_PUBLIC_BACKEND_URL from frontend/.env (there is no EXPO_BACKEND_URL key). Exact badge counts: page.evaluate(open('/app/tests/decor_seed.js').read(), {mode:'b0|b1|b2|b4|b6', settings:{gardenDecor:[...]}}); unticking habit-toggle-hX on Today in b4 gives 2 badges. Decor drag: mouse.down, wait 350ms, move with steps=14, up. Restore a file: expect_file_chooser on settings-backup-import, then restore-backup-sheet-confirm.",
+  "rca_of_issue": "Duplicate keys: cleanDecor (garden.ts:70) caps the count per kind but never tracks the ids it has already seen. Prototype kinds: the `in` operator walks the prototype chain."
+}

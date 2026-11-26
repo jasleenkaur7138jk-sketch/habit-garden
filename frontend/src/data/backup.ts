@@ -5,6 +5,7 @@ import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 
 import { isValidTime, todayKey } from "./dates";
+import { cleanDecor, cleanLayout } from "./garden";
 import { Db, migrate, Settings } from "./model";
 
 export interface BackupFile {
@@ -21,7 +22,7 @@ export function buildBackup(db: Db, s: Settings): string {
     format: 1,
     exportedAt: new Date().toISOString(),
     db,
-    settings: { theme: s.theme, hemisphere: s.hemisphere, favoriteSpecies: s.favoriteSpecies, reflectionDismissed: s.reflectionDismissed, userName: s.userName, gardenLayout: s.gardenLayout },
+    settings: { theme: s.theme, hemisphere: s.hemisphere, favoriteSpecies: s.favoriteSpecies, reflectionDismissed: s.reflectionDismissed, userName: s.userName, gardenLayout: s.gardenLayout, gardenDecor: s.gardenDecor },
   };
   return JSON.stringify(file, null, 2);
 }
@@ -59,7 +60,8 @@ export async function pickBackup(): Promise<BackupFile | null> {
     : await new File(asset.uri).text();
   const obj = JSON.parse(text);
   if (obj?.app !== "HabitBloom" || !obj.db || !isValidDb(obj.db) || isNaN(Date.parse(obj.exportedAt))) throw new Error("Not a valid HabitBloom backup");
-  return { ...obj, db: migrate(obj.db), settings: obj.settings ?? {} };
+  const settings = obj.settings && typeof obj.settings === "object" ? obj.settings : {};
+  return { ...obj, db: migrate(obj.db), settings: { ...settings, gardenLayout: cleanLayout(settings.gardenLayout), gardenDecor: cleanDecor(settings.gardenDecor) } };
 }
 
 const str = (v: unknown) => typeof v === "string" && v.length > 0;
