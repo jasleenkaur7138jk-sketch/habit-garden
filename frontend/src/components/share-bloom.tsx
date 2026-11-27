@@ -46,7 +46,7 @@ export function BloomCardBody({ habit, total }: { habit: Habit; total: number })
       <Text style={styles.kicker}>{speciesLabel(habit.plantSpecies)} · {stageName(4, habit.plantSpecies)}</Text>
       <Text style={styles.name} numberOfLines={3}>{habit.name}</Text>
       <Text style={styles.meta}>{total} days tended · {formatLong(todayKey())}</Text>
-      <Text style={styles.brand}>grown with HabitBloom</Text>
+      <Text style={styles.brand}>grown with Habit Bloom</Text>
     </>
   );
 }
@@ -66,7 +66,7 @@ export function ShareBloomButton({ habit, total }: { habit: Habit; total: number
           <View ref={ref} collapsable={false} style={styles.card} testID="share-bloom-card">
             <BloomCardBody habit={habit} total={total} />
           </View>
-          {!shareSupported && <Text style={styles.note}>Image sharing works in the HabitBloom app on your phone.</Text>}
+          {!shareSupported && <Text style={styles.note}>Image sharing works in the Habit Bloom app on your phone.</Text>}
           {error && <Text style={styles.note}>{error}</Text>}
           <View style={styles.row}>
             <Button testID="share-bloom-close" label="Close" variant="secondary" onPress={() => setOpen(false)} style={{ flex: 1 }} />

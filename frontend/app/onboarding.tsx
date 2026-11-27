@@ -78,7 +78,7 @@ export default function Onboarding() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.lg }]}>
       <View style={styles.top}>
-        <Text style={styles.brand}>HabitBloom</Text>
+        <Text style={styles.brand}>Habit Bloom</Text>
         {!onPicker && (
           <Pressable testID="onboarding-skip" accessibilityRole="button" onPress={() => setStep(SLIDES.length)} style={styles.skip}>
             <Text style={styles.skipText}>Skip</Text>
@@ -133,7 +133,7 @@ export default function Onboarding() {
           </>
         )}
       </View>
-      {pickError && <Text testID="onboarding-restore-error" style={[styles.body, { marginTop: spacing.sm }]}>That file isn&apos;t a HabitBloom backup, or it couldn&apos;t be read.</Text>}
+      {pickError && <Text testID="onboarding-restore-error" style={[styles.body, { marginTop: spacing.sm }]}>That file isn&apos;t a Habit Bloom backup, or it couldn&apos;t be read.</Text>}
       <ConfirmSheet testID="onboarding-restore-sheet" visible={!!pending} title="Restore this backup?" loading={busy}
         message={pending ? `${pending.db.habits.length} habit${pending.db.habits.length === 1 ? "" : "s"} and ${pending.db.completions.length} completion${pending.db.completions.length === 1 ? "" : "s"} will be restored to this phone. Reminders stay off until you turn them on in Settings.` : ""}
         confirmLabel="Restore" onCancel={() => setPending(null)} onConfirm={doRestore} />

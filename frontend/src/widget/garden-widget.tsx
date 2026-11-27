@@ -18,7 +18,7 @@ function Body({ data, c, width, height }: { data: WidgetData | null; c: ThemeCol
         <SvgWidget svg={plantSvg("succulent", 0, false, c)} style={{ width: 56, height: 67 }} />
         <FlexWidget style={{ flex: 1 }}>
           <TextWidget text="Your garden" style={heading} />
-          <TextWidget text={data ? "Plant your first habit to start your garden" : "Open HabitBloom to view your garden"} style={small} />
+          <TextWidget text={data ? "Plant your first habit to start your garden" : "Open Habit Bloom to view your garden"} style={small} />
         </FlexWidget>
       </FlexWidget>
     );

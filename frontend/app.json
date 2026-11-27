@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "HabitBloom",
+    "name": "Habit Bloom",
     "slug": "frontend",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -63,7 +63,7 @@
           "widgets": [
             {
               "name": "TodayGarden",
-              "label": "HabitBloom Today",
+              "label": "Habit Bloom Today",
               "description": "Today's habits and your featured plant",
               "minWidth": "250dp",
               "minHeight": "180dp",
@@ -74,7 +74,7 @@
             },
             {
               "name": "GardenView",
-              "label": "HabitBloom Garden",
+              "label": "Habit Bloom Garden",
               "description": "Your whole garden and today's progress",
               "minWidth": "250dp",
               "minHeight": "110dp",

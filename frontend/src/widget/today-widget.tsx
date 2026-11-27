@@ -16,8 +16,8 @@ function Body({ data, c, rows }: { data: WidgetData | null; c: ThemeColors; rows
       <FlexWidget clickAction="OPEN_APP" style={{ height: "match_parent", width: "match_parent", backgroundColor: h(c.surface), borderRadius: 20, padding: 14, flexDirection: "row", alignItems: "center", flexGap: 12 }}>
         <SvgWidget svg={plantSvg("succulent", 0, false, c)} style={{ width: 56, height: 67 }} />
         <FlexWidget style={{ flex: 1 }}>
-          <TextWidget text="HabitBloom" style={heading} />
-          <TextWidget text={data ? "Plant your first habit" : "Open HabitBloom to view your garden"} style={small} />
+          <TextWidget text="Habit Bloom" style={heading} />
+          <TextWidget text={data ? "Plant your first habit" : "Open Habit Bloom to view your garden"} style={small} />
         </FlexWidget>
       </FlexWidget>
     );

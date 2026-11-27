@@ -52,7 +52,7 @@ export async function syncReminders(habits: Habit[], globalEnabled: boolean, nud
       if (h.currentStatus !== "active" || !h.reminderEnabled) continue;
       const [hour, minute] = h.reminderTime.split(":").map(Number);
       const content = {
-        title: "HabitBloom",
+        title: "Habit Bloom",
         body: name ? `Hi ${name}, time to tend your “${h.name}” habit.` : `Time to tend your “${h.name}” habit.`,
         data: { habitId: h.id },
       };

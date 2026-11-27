@@ -73,9 +73,9 @@ function BadgeShowcase({ badge, onClose }: { badge: Badge; onClose: () => void }
           <Text testID="badge-showcase-date" style={styles.showDate}>
             {badge.earned ? (date ? `Earned on ${formatLong(date)}` : "Earned") : `${badge.value} of ${badge.target} so far · ${badge.target - badge.value} to go`}
           </Text>
-          <Text style={styles.brand}>HabitBloom</Text>
+          <Text style={styles.brand}>Habit Bloom</Text>
         </View>
-        {badge.earned && !shareSupported && <Text style={styles.note}>Image sharing works in the HabitBloom app on your phone.</Text>}
+        {badge.earned && !shareSupported && <Text style={styles.note}>Image sharing works in the Habit Bloom app on your phone.</Text>}
         {error && <Text style={styles.note}>{error}</Text>}
         <View style={styles.row}>
           <Button testID="badge-showcase-close" label="Close" variant="secondary" onPress={onClose} style={{ flex: 1 }} />

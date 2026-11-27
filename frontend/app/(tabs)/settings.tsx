@@ -47,7 +47,7 @@ export default function SettingsScreen() {
       const b = await pickBackup();
       if (b) setPending(b);
     } catch {
-      toast.show("That file isn't a HabitBloom backup, or it couldn't be read.", "error");
+      toast.show("That file isn't a Habit Bloom backup, or it couldn't be read.", "error");
     }
   };
 
@@ -124,7 +124,7 @@ export default function SettingsScreen() {
         <Text style={styles.section}>Your data</Text>
         <View style={styles.card}>
           <Row testID="settings-storage-info" icon="smartphone" title="Saved only on this device"
-            sub="HabitBloom has no account and no cloud sync. Clearing app storage or uninstalling the app may permanently remove your habits and history." />
+            sub="Habit Bloom has no account and no cloud sync. Clearing app storage or uninstalling the app may permanently remove your habits and history." />
           <Row testID="settings-backup-export" icon="download" title="Back up garden" sub="Save a file with all your habits, plants and history" onPress={doExport} />
           <Row testID="settings-backup-import" icon="upload" title="Restore from backup" sub="Bring your garden back from a backup file, e.g. on a new phone" onPress={doPick} />
           <Row testID="settings-reset-progress" icon="rotate-ccw" title="Reset progress" sub="Keep your habits, remove all completion records" onPress={() => setSheet("reset")} />
@@ -132,7 +132,7 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.about} testID="settings-about">
-          <Text style={styles.appName}>HabitBloom</Text>
+          <Text style={styles.appName}>Habit Bloom</Text>
           <Text style={styles.rowSub}>Version {Constants.expoConfig?.version ?? "1.0.0"} · {db.habits.length} habit{db.habits.length === 1 ? "" : "s"} on this device</Text>
         </View>
       </ScrollView>

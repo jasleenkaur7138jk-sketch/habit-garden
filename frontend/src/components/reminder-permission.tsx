@@ -45,8 +45,8 @@ export function ReminderPermissionProvider({ children }: { children: React.React
   };
 
   const copy = {
-    explain: ["Gentle reminders", "HabitBloom can send a quiet nudge at the time you choose, even when the app is closed. Reminders are scheduled on this device only."],
-    blocked: ["Notifications are off", "Notifications are blocked for HabitBloom. You can turn them on in your phone's settings. Your habits keep working without reminders."],
+    explain: ["Gentle reminders", "Habit Bloom can send a quiet nudge at the time you choose, even when the app is closed. Reminders are scheduled on this device only."],
+    blocked: ["Notifications are off", "Notifications are blocked for Habit Bloom. You can turn them on in your phone's settings. Your habits keep working without reminders."],
     unsupported: ["Not available in the preview", "Reminders use your phone's notification system. They work in the installed Android app, not in this browser preview."],
   } as const;
 

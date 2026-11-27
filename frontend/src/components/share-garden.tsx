@@ -34,14 +34,14 @@ export function ShareGardenButton({ items, layout, decor, season }: { items: Sce
           <View style={[styles.center, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]} pointerEvents="box-none">
             <ScrollView style={styles.scroll} contentContainerStyle={{ flexGrow: 0 }}>
               <View ref={ref} collapsable={false} style={styles.card} testID="share-garden-card">
-                <Text style={styles.title}>My HabitBloom garden</Text>
+                <Text style={styles.title}>My Habit Bloom garden</Text>
                 <Text style={styles.meta}>{items.length} plant{items.length === 1 ? "" : "s"} growing · {formatLong(todayKey())}</Text>
                 <GardenScene items={items} layout={layout} decor={decor} arranging={false} season={season} minHeight={0} labels={false}
                   onDrop={noop} onOpen={noop} onDecorDrop={noop} onDecorRemove={noop} />
-                <Text style={styles.brand}>grown with HabitBloom</Text>
+                <Text style={styles.brand}>grown with Habit Bloom</Text>
               </View>
             </ScrollView>
-            {!shareSupported && <Text style={styles.note}>Image sharing works in the HabitBloom app on your phone.</Text>}
+            {!shareSupported && <Text style={styles.note}>Image sharing works in the Habit Bloom app on your phone.</Text>}
             {error && <Text style={styles.note}>{error}</Text>}
             <View style={styles.row}>
               <Button testID="share-garden-close" label="Close" variant="secondary" onPress={() => setOpen(false)} style={{ flex: 1 }} />

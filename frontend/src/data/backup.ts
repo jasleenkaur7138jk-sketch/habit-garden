@@ -47,7 +47,7 @@ export async function exportBackup(json: string) {
   file.create({ overwrite: true });
   await file.write(json);
   if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing unavailable");
-  await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: "Save your HabitBloom backup", UTI: "public.json" });
+  await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: "Save your Habit Bloom backup", UTI: "public.json" });
 }
 
 // Returns null if the user cancels; throws if the file isn't a valid HabitBloom backup.
