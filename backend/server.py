@@ -78,6 +78,17 @@ async def get_status_checks(limit: int = Query(20, ge=1, le=100)):
     status_checks = await db.status_checks.find({}, {"_id": 0}).sort("timestamp", -1).limit(limit).to_list(limit)
     return [StatusCheck(**status_check) for status_check in status_checks]
 
+@api_router.get("/download/source")
+async def download_source():
+    # One-off download of the project source zip (created in the preview workspace).
+    from fastapi import HTTPException
+    from fastapi.responses import FileResponse
+    zip_path = Path("/app/habit-bloom-source.zip")
+    if not zip_path.exists():
+        raise HTTPException(status_code=404, detail="Source zip not found")
+    return FileResponse(zip_path, media_type="application/zip", filename="habit-bloom-source.zip")
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
